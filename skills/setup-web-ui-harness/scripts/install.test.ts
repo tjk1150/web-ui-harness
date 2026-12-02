@@ -220,6 +220,8 @@ describe('받아들이는 기준 4: 설치한 엔진과 훅이 프로젝트에�
     const result = spawnSync(process.execPath, ['tools/web-ui-harness/cli/index.mjs', '--help'], { cwd: projectDir, encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, /web-ui-harness/);
+    // The project's package.json has no "type". The engine folder carries its own, so Node does not warn.
+    assert.doesNotMatch(result.stderr, /MODULE_TYPELESS_PACKAGE_JSON/);
   });
 
   test('Claude 훅 명령이 보호 경로 쓰기를 막고 다른 경로는 통과시킨다', () => {

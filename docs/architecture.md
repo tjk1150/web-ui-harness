@@ -30,6 +30,7 @@ concept-to-spec 과 같은 꼴이다(D-008). 스킬 묶음을 받고, 설치 스
 skills/
   setup-web-ui-harness/            설치 스킬
     SKILL.md, agents/openai.yaml
+    scripts/install.mjs            설치 입구. Node 판을 확인한 뒤 install.ts 를 부른다
     scripts/install.ts             설치 스크립트(TypeScript, D-021)
     templates/                     도구별 훅 파일, 지침 절, package 스크립트
     assets/tools/web-ui-harness/   엔진 원본. 시험도 이 옆에 둔다
