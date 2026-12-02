@@ -1,0 +1,5 @@
+interface:
+  display_name: "Setup web-ui-harness"
+  short_description: "Install the UI check engine, hooks and instructions into this project"
+policy:
+  allow_implicit_invocation: false

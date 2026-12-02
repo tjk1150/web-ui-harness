@@ -1,0 +1,17 @@
+{
+  "scripts": {
+    "uih:capture": "node tools/web-ui-harness/cli/index.mjs capture",
+    "uih:validate": "node tools/web-ui-harness/cli/index.mjs validate",
+    "uih:check": "node tools/web-ui-harness/cli/index.mjs check"
+  },
+  "devDependencies": {
+    "@babel/core": "^8.1.5",
+    "@babel/eslint-parser": "^8.1.5",
+    "@eslint/css": "^2.0.1",
+    "eslint": "^9.39.5",
+    "playwright": "^1.65.2"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  }
+}

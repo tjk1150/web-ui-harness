@@ -1,0 +1,2 @@
+# web-ui-harness: 잰 값은 기계가 만든 파일이라 올리지 않는다
+ui-harness/capture/
