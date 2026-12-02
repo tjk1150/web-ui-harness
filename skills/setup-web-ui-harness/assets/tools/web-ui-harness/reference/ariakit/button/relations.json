@@ -1,0 +1,194 @@
+{
+  "items": [
+    {
+      "id": "padding-block",
+      "name": "세로 여백",
+      "formula": "py = round(k_py * font_size, 1px)",
+      "summary": "세로 여백은 글자 크기에 정해진 배수를 곱해 1px 단위로 반올림한다. 반올림하지 않으면 글자 크기에 따라 여백이 소수 픽셀이 되어 위아래 여백이 다르게 그려질 수 있다. Ariakit 의 기본 계수는 0.5 다. 엔진은 시안 값으로 k_py 를 맞춘다.",
+      "variables": {
+        "font_size": "버튼 글자 크기",
+        "k_py": "세로 여백 계수"
+      },
+      "coefficients": {
+        "k_py": null
+      },
+      "policy": [
+        "REF-01",
+        "CHECK-02"
+      ],
+      "source": [
+        {
+          "path": "packages/ariakit-ui/src/utils/styles.ts",
+          "line": "65",
+          "commit": "9942001"
+        },
+        {
+          "path": "packages/ariakit-ui/src/styles/control.ts",
+          "line": "62-63",
+          "commit": "9942001"
+        },
+        {
+          "path": "packages/ariakit-ui/src/styles/ui.css",
+          "line": "95-106",
+          "commit": "9942001"
+        }
+      ],
+      "license": "없음"
+    },
+    {
+      "id": "padding-inline",
+      "name": "가로 여백",
+      "formula": "px = py + (1lh - 1cap) * s + px_pill",
+      "summary": "가로 여백은 세로 여백에 글꼴 지표(줄 높이에서 대문자 높이를 뺀 값)에 배율 s 를 곱해 더한 값이다. 배율은 작게 0, 보통 0.5, 크게 0.75, 아주 크게 1.25, 가장 크게 1.5 다. px_pill 은 끝이 둥근 알약 모양일 때만 더하는 보정이고 직사각형 버튼은 0 이다. 1lh 와 1cap 은 브라우저가 쓰는 글꼴에서 계산해야 한다.",
+      "variables": {
+        "py": "세로 여백",
+        "s": "가로 배율",
+        "px_pill": "둥근 끝 보정, 첫 판은 0"
+      },
+      "coefficients": {
+        "s": null
+      },
+      "policy": [
+        "REF-01",
+        "CHECK-02"
+      ],
+      "source": [
+        {
+          "path": "packages/ariakit-ui/src/styles/text-frame.ts",
+          "line": "24",
+          "commit": "9942001"
+        },
+        {
+          "path": "packages/ariakit-ui/src/styles/text-frame.ts",
+          "line": "59",
+          "commit": "9942001"
+        }
+      ],
+      "license": "없음"
+    },
+    {
+      "id": "height",
+      "name": "높이",
+      "formula": "height = 1lh + 2 * py + 2 * border",
+      "summary": "버튼 높이는 줄 높이 한 칸, 세로 여백 두 번, 테두리 두 번의 합이다. 코드에 한 줄로 적힌 식은 없고, 둥근 끝 계산이 높이의 절반을 0.5lh + 세로 여백 + 테두리로 두는 것에서 유도했다. 그래서 승인 때 사람이 확인한다.",
+      "derived": true,
+      "variables": {
+        "lh": "버튼 줄 높이",
+        "py": "세로 여백(padding-block 관계)",
+        "border": "테두리 두께"
+      },
+      "coefficients": {
+        "k_py": null
+      },
+      "uses": [
+        "button/padding-block"
+      ],
+      "policy": [
+        "REF-01",
+        "CHECK-02"
+      ],
+      "source": {
+        "path": "packages/ariakit-ui/src/styles/slot-frame.css",
+        "line": "94",
+        "commit": "9942001"
+      },
+      "license": "없음"
+    },
+    {
+      "id": "gap",
+      "name": "간격",
+      "formula": "gap = gap_text + 2 * px_extra",
+      "summary": "버튼 안 아이콘과 글자 사이 간격이다. 글자끼리의 간격 gap_text 는 max(step, px - px_extra - 0.15em) 이고, 0.15em 은 간격 단계의 폭이다. px_extra 는 가로 여백 가운데 보통 배율을 넘는 몫이다. 실제 gap 은 gap_text 에 px_extra 를 두 번 더한 값이다.",
+      "variables": {
+        "step": "간격 한 칸(spacing-step)",
+        "px": "가로 여백",
+        "px_extra": "max(0, 가로 글꼴 보정 - (1lh - 1cap) * 0.5)",
+        "gap_step": "0.15em"
+      },
+      "coefficients": {
+        "gap_step": null
+      },
+      "uses": [
+        "shared/spacing-step",
+        "button/padding-inline"
+      ],
+      "policy": [
+        "REF-01",
+        "CHECK-02"
+      ],
+      "source": [
+        {
+          "path": "packages/ariakit-ui/src/styles/slot-frame.css",
+          "line": "73",
+          "commit": "9942001"
+        },
+        {
+          "path": "packages/ariakit-ui/src/styles/slot-frame.css",
+          "line": "154",
+          "commit": "9942001"
+        },
+        {
+          "path": "packages/ariakit-ui/src/styles/slot-frame.css",
+          "line": "183",
+          "commit": "9942001"
+        }
+      ],
+      "license": "없음"
+    },
+    {
+      "id": "size-follows-text",
+      "name": "크기 사이 관계",
+      "formula": "py(size) / font_size(size) = k_py, 모든 크기 변형에서 같다",
+      "summary": "크기 변형은 글자 크기(역할)를 바꾸고 여백, 간격, 아이콘은 그 글자 크기에 따라간다. 그래서 크기 변형끼리는 세로 여백을 글자 크기로 나눈 값이 같다. 어느 크기의 시안 값이 이 계수로 설명되지 않으면 엔진은 관계 충돌로 낸다.",
+      "variables": {
+        "size": "크기 변형",
+        "k_py": "세로 여백 계수"
+      },
+      "coefficients": {
+        "k_py": null
+      },
+      "uses": [
+        "button/padding-block"
+      ],
+      "policy": [
+        "REF-01",
+        "CHECK-02"
+      ],
+      "source": [
+        {
+          "path": "packages/ariakit-ui/src/styles/text.ts",
+          "line": "335",
+          "commit": "9942001"
+        },
+        {
+          "path": "packages/ariakit-ui/src/styles/text.ts",
+          "line": "347",
+          "commit": "9942001"
+        }
+      ],
+      "license": "없음"
+    },
+    {
+      "id": "font-weight",
+      "name": "글자 굵기",
+      "formula": "weight = 500 + contrast, contrast 는 0~100 이고 굵기는 500~600",
+      "summary": "버튼 글자 굵기는 대비 값 0~100 을 굵기 500~600 에 일대일로 맞춘다. 첫 판은 이 관계를 쓰지 않고 승인 기준의 굵기 값으로 판정한다.",
+      "variables": {
+        "contrast": "대비 값"
+      },
+      "coefficients": {
+        "contrast": null
+      },
+      "policy": [
+        "REF-01",
+        "CHECK-02"
+      ],
+      "source": {
+        "path": "packages/ariakit-ui/src/styles/button.css",
+        "line": "23",
+        "commit": "9942001"
+      },
+      "license": "없음"
+    }
+  ]
+}

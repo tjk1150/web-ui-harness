@@ -1,0 +1,255 @@
+{
+  "component": "button",
+  "summary": "버튼 정답지: 부품, 상태, 크기와 변형의 뜻, 동작·모양·제품 세 층의 계약. 규칙은 rules.json, 관계식은 relations.json 과 ../shared/relations.json 에 있다",
+  "source": {
+    "path": "packages/ariakit-react-components/src/button/button.tsx",
+    "line": "65-68",
+    "commit": "9942001"
+  },
+  "license": "MIT",
+  "items": [
+    {
+      "id": "part-root",
+      "kind": "part",
+      "summary": "누르는 요소. 네이티브 button 이거나 role=\"button\" 을 단 다른 요소다",
+      "source": {
+        "path": "packages/ariakit-react-components/src/button/button.tsx",
+        "line": "66",
+        "commit": "9942001"
+      },
+      "license": "MIT"
+    },
+    {
+      "id": "part-label",
+      "kind": "part",
+      "summary": "버튼 안의 글자. 글자 역할(data-uih-role)이 붙는 자리다",
+      "source": {
+        "path": "packages/ariakit-ui/src/styles/button.css",
+        "line": "30",
+        "commit": "9942001"
+      },
+      "license": "없음"
+    },
+    {
+      "id": "part-icon-slot",
+      "kind": "part",
+      "summary": "버튼 안의 아이콘 자리. 글자와의 간격은 gap 관계식이 정한다",
+      "source": {
+        "path": "packages/ariakit-ui/src/styles/slot-frame.css",
+        "line": "154",
+        "commit": "9942001"
+      },
+      "license": "없음"
+    },
+    {
+      "id": "state-enabled",
+      "kind": "state",
+      "summary": "사용 가능한 네이티브 버튼",
+      "sample": true,
+      "source": {
+        "path": "packages/ariakit-react-components/src/button/button.tsx",
+        "line": "49-66",
+        "commit": "9942001"
+      },
+      "license": "MIT"
+    },
+    {
+      "id": "state-native-disabled",
+      "kind": "state",
+      "summary": "실제로 비활성인 네이티브 버튼. Tab 이 건너뛴다",
+      "sample": true,
+      "source": {
+        "path": "packages/ariakit-react-components/src/focusable/focusable.tsx",
+        "line": "254-255",
+        "commit": "9942001"
+      },
+      "license": "MIT"
+    },
+    {
+      "id": "state-focusable-disabled",
+      "kind": "state",
+      "summary": "포커스 가능한 비활성 버튼. aria-disabled 를 달고 Tab 순서에 남는다",
+      "sample": true,
+      "source": {
+        "path": "packages/ariakit-react-components/src/focusable/focusable.tsx",
+        "line": "482-484",
+        "commit": "9942001"
+      },
+      "license": "MIT"
+    },
+    {
+      "id": "state-non-native",
+      "kind": "state",
+      "summary": "네이티브가 아닌 요소로 만든 버튼. role 과 tabindex 를 단다",
+      "sample": true,
+      "source": {
+        "path": "packages/ariakit-react-components/src/button/button.tsx",
+        "line": "44",
+        "commit": "9942001"
+      },
+      "license": "MIT"
+    },
+    {
+      "id": "state-focus-visible",
+      "kind": "state",
+      "summary": "키보드로 받은 포커스. data-focus-visible 로 드러난다",
+      "sample": false,
+      "source": {
+        "path": "packages/ariakit-react-components/src/focusable/focusable.tsx",
+        "line": "482",
+        "commit": "9942001"
+      },
+      "license": "MIT"
+    },
+    {
+      "id": "state-pressed",
+      "kind": "state",
+      "summary": "눌림. 네이티브 클릭이 처리하는 Space 에는 data-active 가 붙지 않아 :active 와 함께 덮는다",
+      "sample": false,
+      "source": {
+        "path": "packages/ariakit-react-components/src/command/command.tsx",
+        "line": "141-143",
+        "commit": "9942001"
+      },
+      "license": "MIT"
+    },
+    {
+      "id": "size-by-text-role",
+      "kind": "size",
+      "summary": "크기 변형 이름과 개수는 승인 기준이 정한다. 정답지는 구조만 준다. 크기 변형은 글자 역할을 바꾸고, 여백, 간격, 아이콘이 글자 크기를 따라간다",
+      "source": {
+        "path": "packages/ariakit-ui/src/styles/text.ts",
+        "line": "335-347",
+        "commit": "9942001"
+      },
+      "license": "없음"
+    },
+    {
+      "id": "variant-surface-flat",
+      "kind": "variant",
+      "summary": "평평한 표면. 배경만 칠한다. 변형 이름은 승인 기준이 이것에 대응시킨다",
+      "source": {
+        "path": "packages/ariakit-ui/src/styles/button.ts",
+        "line": "64-72",
+        "commit": "9942001"
+      },
+      "license": "없음"
+    },
+    {
+      "id": "variant-surface-bevel",
+      "kind": "variant",
+      "summary": "입체 표면. 그라디언트와 안쪽 그림자를 더한다",
+      "source": {
+        "path": "packages/ariakit-ui/src/styles/button.ts",
+        "line": "64-72",
+        "commit": "9942001"
+      },
+      "license": "없음"
+    },
+    {
+      "id": "layer-behavior",
+      "kind": "layer",
+      "summary": "동작 층. 키보드 작동, 포커스, 비활성, role 을 맡는다. 네이티브 button 이나 @ariakit/react 의 Button 어느 쪽으로 만들어도 같은 시험을 통과해야 한다",
+      "imports": [],
+      "holdsValues": false,
+      "mustPass": [
+        "B-01",
+        "B-02",
+        "B-03",
+        "B-04",
+        "B-05",
+        "B-06",
+        "B-07"
+      ],
+      "mayCreate": [
+        "button 요소",
+        "role=\"button\" 요소"
+      ],
+      "check": [
+        "uih/no-raw-button",
+        "uih/layer-imports",
+        "uih/layer-values"
+      ],
+      "policy": [
+        "CHECK-04",
+        "REF-03"
+      ],
+      "source": {
+        "path": "packages/ariakit-react-components/src/button/button.tsx",
+        "line": "49-66",
+        "commit": "9942001"
+      },
+      "license": "MIT"
+    },
+    {
+      "id": "layer-appearance",
+      "kind": "layer",
+      "summary": "모양 층. 길이, 색, 글꼴 굵기, hover·포커스·눌림·선택·비활성의 모양을 정한다. 글자 크기는 승인 기준의 역할 토큰으로만 쓰고, 여백과 높이는 관계식이 낸 값으로 쓴다",
+      "imports": [],
+      "holdsValues": true,
+      "allowedValues": [
+        "역할 토큰",
+        "계약이 계산한 길이",
+        "승인한 색",
+        "승인한 굵기"
+      ],
+      "mustNotImport": [
+        "layer-behavior",
+        "layer-product"
+      ],
+      "check": [
+        "uih/no-raw-font-size",
+        "uih/layer-imports"
+      ],
+      "policy": [
+        "CHECK-01",
+        "CHECK-04"
+      ],
+      "source": {
+        "path": "packages/ariakit-ui/src/styles/button.ts",
+        "line": "60-73",
+        "commit": "9942001"
+      },
+      "license": "없음"
+    },
+    {
+      "id": "layer-product",
+      "kind": "layer",
+      "summary": "제품 층. 동작 층과 모양 층을 합쳐 앱이 쓰는 버튼을 낸다. 길이와 색 값을 갖지 않는다. 앱 코드는 이 층만 가져온다. 쓰는 곳에서 크기 값을 덮어쓰지 못한다",
+      "imports": [
+        "layer-appearance",
+        "layer-behavior"
+      ],
+      "holdsValues": false,
+      "appCodeMayImport": true,
+      "exposes": {
+        "data-uih-part": "button",
+        "data-uih-size": "크기 변형 이름",
+        "data-uih-variant": "변형 이름"
+      },
+      "forbidsAtUse": [
+        "높이",
+        "여백",
+        "글자 크기",
+        "반경"
+      ],
+      "check": [
+        "uih/layer-imports",
+        "uih/layer-values",
+        "uih/no-size-override",
+        "uih/no-raw-button",
+        "버튼 표시"
+      ],
+      "policy": [
+        "CHECK-02",
+        "CHECK-04"
+      ],
+      "source": {
+        "path": "packages/ariakit-ui/src/styles/button.ts",
+        "line": "70-73",
+        "commit": "9942001"
+      },
+      "license": "없음"
+    }
+  ]
+}

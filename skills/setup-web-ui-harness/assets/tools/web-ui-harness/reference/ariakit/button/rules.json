@@ -1,0 +1,248 @@
+{
+  "items": [
+    {
+      "id": "one-behavior-layer",
+      "kind": "rule",
+      "rule": "눌러서 동작하는 요소는 동작 층 한 곳에서만 만든다. 화면과 제품 층은 그 결과를 가져다 쓰고 button 요소나 role=\"button\" 요소를 직접 그리지 않는다",
+      "reason": "Ariakit 은 버튼의 동작을 훅 하나(포커스, 명령, 버튼 순서로 쌓인 것)에 모은다. 동작이 한 곳에 있어야 동작 시험 한 벌로 모든 버튼을 보증할 수 있다",
+      "check": ["uih/no-raw-button", "uih/layer-imports", "버튼 표시"],
+      "policy": ["CHECK-04", "REF-01"],
+      "source": [
+        { "path": "packages/ariakit-react-components/src/button/button.tsx", "line": "49-66", "commit": "9942001" }
+      ],
+      "license": "MIT"
+    },
+    {
+      "id": "native-first",
+      "kind": "rule",
+      "rule": "가능하면 네이티브 button 요소를 쓴다. 네이티브가 아닌 요소로 만든 버튼은 같은 동작 시험을 통과해야 한다",
+      "reason": "키보드 작동, 포커스, 접근성을 브라우저가 맡는다. div 에 클릭 처리기만 단 버튼은 Enter 와 Space 로 작동하지 않고 Tab 으로 닿지도 않는다",
+      "check": ["B-01", "B-03"],
+      "policy": ["REF-03", "CHECK-04"],
+      "source": { "path": "packages/ariakit-react-components/src/button/button.tsx", "line": "40-46", "commit": "9942001" },
+      "license": "MIT"
+    },
+    {
+      "id": "default-type-button",
+      "kind": "rule",
+      "rule": "네이티브 button 은 따로 type 을 정하지 않으면 type=\"button\" 이다",
+      "reason": "form 안의 버튼이 뜻하지 않게 제출 버튼으로 동작하는 것을 막는다. 다른 요소로 그리거나 type 을 직접 준 경우만 기본값을 건드리지 않는다",
+      "check": ["B-02"],
+      "policy": ["REF-03"],
+      "source": { "path": "packages/ariakit-react-components/src/button/utils.ts", "line": "8-9", "commit": "9942001" },
+      "license": "MIT"
+    },
+    {
+      "id": "role-on-non-native",
+      "kind": "rule",
+      "rule": "네이티브 button 도 링크도 아닌 요소에는 role=\"button\" 과 tabindex=\"0\" 을 달아 Tab 으로 닿게 한다",
+      "reason": "보조 기술이 그 요소를 버튼으로 읽고, 키보드 사용자가 닿을 수 있어야 한다",
+      "check": ["B-03"],
+      "policy": ["REF-03", "CHECK-04"],
+      "source": [
+        { "path": "packages/ariakit-react-components/src/button/button.tsx", "line": "44", "commit": "9942001" },
+        { "path": "packages/ariakit-react-components/src/focusable/focusable.tsx", "line": "143-165", "commit": "9942001" }
+      ],
+      "license": "MIT"
+    },
+    {
+      "id": "enter-and-space-activate",
+      "kind": "rule",
+      "rule": "Enter 는 누를 때 클릭 처리기를 한 번 부르고, Space 는 눌러서 눌림 상태를 켠 뒤 뗄 때 한 번 부른다",
+      "reason": "네이티브 버튼이 하는 일과 같아야 어떤 요소로 만들어도 키보드 사용자가 같은 경험을 한다",
+      "check": ["B-01"],
+      "policy": ["REF-03"],
+      "source": { "path": "packages/ariakit-react-components/src/command/command.tsx", "line": "66-150", "commit": "9942001" },
+      "license": "MIT"
+    },
+    {
+      "id": "native-disabled-skipped",
+      "kind": "rule",
+      "rule": "실제로 비활성인 네이티브 버튼은 Tab 이 건너뛰고 클릭과 키 입력에 반응하지 않는다",
+      "reason": "사용할 수 없는 조작 요소가 포커스를 받아 사용자를 헷갈리게 하지 않는다",
+      "check": ["B-04"],
+      "policy": ["REF-03"],
+      "source": { "path": "packages/ariakit-react-components/src/focusable/focusable.tsx", "line": "254-255", "commit": "9942001" },
+      "license": "MIT"
+    },
+    {
+      "id": "focusable-disabled-aria",
+      "kind": "rule",
+      "rule": "포커스 가능한 비활성 버튼은 aria-disabled=\"true\" 를 달고, Tab 은 거기서 멈추지만 Enter, Space, 클릭에는 반응하지 않는다",
+      "reason": "비활성인 까닭을 알려 주는 설명 같은 것에 키보드로 닿을 수 있어야 할 때 쓴다. 보조 기술에는 비활성으로 읽힌다",
+      "check": ["B-05"],
+      "policy": ["REF-03"],
+      "source": { "path": "packages/ariakit-react-components/src/focusable/focusable.tsx", "line": "482-484", "commit": "9942001" },
+      "license": "MIT"
+    },
+    {
+      "id": "keyboard-focus-visible",
+      "kind": "rule",
+      "rule": "키보드로 포커스하면 보이는 외곽선이 생긴다. 마우스 클릭으로 받은 포커스에는 꼭 보이지 않아도 된다. 외곽선을 없애는 스타일(outline: none)은 대체 표시 없이 쓰지 않는다",
+      "reason": "키보드 사용자가 지금 어디에 있는지 알 수 있어야 한다. Ariakit 은 키보드 포커스일 때만 data-focus-visible 속성을 달아 스타일이 이것을 따르게 한다",
+      "check": ["B-06"],
+      "policy": ["REF-03"],
+      "source": { "path": "packages/ariakit-react-components/src/focusable/focusable.tsx", "line": "482", "commit": "9942001" },
+      "license": "MIT"
+    },
+    {
+      "id": "press-state-release",
+      "kind": "rule",
+      "rule": "Space 를 누른 채 포커스가 떠나거나 키가 취소되면 눌림 표시가 풀린다. 눌림 스타일은 :active 와 [data-active] 를 함께 덮는다",
+      "reason": "네이티브 클릭이 처리하는 Space 에는 data-active 가 붙지 않는다. 한쪽만 덮으면 네이티브 버튼과 아닌 버튼의 눌림 모양이 달라지고, 풀리지 않는 눌림이 남는다",
+      "check": ["B-07"],
+      "policy": ["REF-03"],
+      "source": [
+        { "path": "packages/ariakit-react-components/src/command/command.tsx", "line": "141-143", "commit": "9942001" },
+        { "path": "packages/ariakit-react-components/src/command/command.tsx", "line": "153-165", "commit": "9942001" }
+      ],
+      "license": "MIT"
+    },
+    {
+      "id": "surface-colors-together",
+      "kind": "rule",
+      "rule": "버튼 한 표면의 글자색, 테두리색, 배경색은 한 묶음으로 정하고 한 묶음으로 견준다",
+      "reason": "Ariakit 의 층 도구는 세 색을 함께 정해 한 표면에서 서로 대비를 지킨다. 한 색만 따로 바꾸면 대비가 깨진다",
+      "check": ["버튼 값"],
+      "policy": ["CHECK-02", "CHECK-06"],
+      "source": { "path": "packages/ariakit-tailwind/src/output.css", "line": "156-158", "commit": "9942001" },
+      "license": "MIT"
+    },
+    {
+      "id": "standalone-radius-declared",
+      "kind": "rule",
+      "rule": "부모 프레임이 없는 독립 버튼의 반경은 선언한 값을 그대로 쓴다. 부모 프레임 안의 버튼만 동심 관계(radius)를 따른다",
+      "reason": "동심 규칙은 부모와의 거리를 알아야 계산된다. 부모가 없으면 줄일 기준이 없다",
+      "check": ["버튼 값"],
+      "policy": ["CHECK-02", "REF-01"],
+      "source": { "path": "packages/ariakit-tailwind/src/output.css", "line": "1666", "commit": "9942001" },
+      "license": "MIT"
+    },
+    {
+      "id": "spacing-follows-text",
+      "kind": "rule",
+      "rule": "여백과 간격은 고정 길이로 적지 않고 글자 크기에 대한 계수로 계산한다. 세로 여백은 글자 크기의 배수를 1px 단위로 반올림한다",
+      "reason": "글자 크기가 바뀌어도 버튼의 비례가 유지되어야 크기 변형을 더해도 모양이 무너지지 않는다. 반올림은 반 픽셀 어긋남을 막는다",
+      "check": ["크기 사이 관계", "버튼 값"],
+      "policy": ["REF-01", "CHECK-02"],
+      "source": [
+        { "path": "packages/ariakit-ui/src/styles/ui.css", "line": "95-106", "commit": "9942001" },
+        { "path": "packages/ariakit-ui/src/utils/styles.ts", "line": "65", "commit": "9942001" }
+      ],
+      "license": "없음"
+    },
+    {
+      "id": "size-by-variant",
+      "kind": "rule",
+      "rule": "버튼 크기는 크기 변형을 골라 바꾼다. 쓰는 곳에서 높이, 여백, 글자 크기, 반경을 스타일이나 클래스로 덮어쓰지 않는다",
+      "reason": "Ariakit 에서 크기는 글자 크기 하나에서 시작하고 여백, 간격, 아이콘이 따라간다. 한 값만 덮어쓰면 나머지와 관계가 끊어져 같은 크기끼리도 높이가 어긋난다",
+      "check": ["uih/no-size-override", "버튼 값"],
+      "policy": ["CHECK-02"],
+      "source": { "path": "packages/ariakit-ui/src/styles/text.ts", "line": "335-347", "commit": "9942001" },
+      "license": "없음"
+    },
+    {
+      "id": "text-size-by-role",
+      "kind": "rule",
+      "rule": "버튼 글자 크기는 값이 아니라 크기 변형이 정한 글자 역할로 정한다. 글자 크기를 px 같은 값으로 직접 쓰지 않는다",
+      "reason": "크기 이름이 글자 크기 단계를 가리키고 나머지 값이 그것을 따르는 구조가 Ariakit 의 크기 정의다. 역할이 글자 크기의 한 출처가 되어야 이유와 관계를 검사할 수 있다",
+      "check": ["uih/no-raw-font-size", "역할 있음", "역할 크기"],
+      "policy": ["CHECK-01", "CHECK-05"],
+      "source": { "path": "packages/ariakit-ui/src/styles/text.ts", "line": "335-347", "commit": "9942001" },
+      "license": "없음"
+    },
+    {
+      "id": "states-in-appearance-layer",
+      "kind": "rule",
+      "rule": "hover, focus, 눌림, 선택, 비활성의 모양은 모양 층 한 곳에서 정한다. 동작 층과 제품 층은 모양 값을 갖지 않는다",
+      "reason": "Ariakit UI 의 버튼 스타일은 여러 조각(기본 틀, hover, 포커스 강조, 눌림, 선택)을 한 정의로 합치고 기본 변형도 거기서 정한다. 상태 모양이 흩어지면 같은 종류의 버튼이 다르게 반응한다",
+      "check": ["uih/layer-values", "uih/layer-imports"],
+      "policy": ["CHECK-04"],
+      "source": { "path": "packages/ariakit-ui/src/styles/button.ts", "line": "60-73", "commit": "9942001" },
+      "license": "없음"
+    },
+    {
+      "id": "weight-from-approved-value",
+      "kind": "rule",
+      "rule": "버튼 글자 굵기는 승인 기준의 값과 같아야 한다. 굵기를 관계식(500 + 대비)으로 계산하는 것은 다음 판으로 미룬다",
+      "reason": "Ariakit 은 대비 값으로 굵기를 정하지만, 시안은 굵기를 값으로 준다. 첫 판은 시안 값을 지키는 것이 목표다",
+      "check": ["버튼 값"],
+      "policy": ["CHECK-02", "CHECK-06"],
+      "source": { "path": "packages/ariakit-ui/src/styles/button.css", "line": "23", "commit": "9942001" },
+      "license": "없음"
+    },
+    {
+      "id": "fixed-values-not-evidence",
+      "kind": "rule",
+      "rule": "글자 크기를 따라가지 않는 고정 길이(예제 버튼의 높이와 가로 여백 같은 것)는 관계식의 근거로 쓰지 않는다",
+      "reason": "예제의 고정 값은 한 크기에서만 맞는다. 다른 크기를 판정할 수 없어 관계식이 되지 못한다",
+      "check": ["크기 사이 관계"],
+      "policy": ["REF-01"],
+      "source": { "path": "examples/button/style.css", "line": "42-48", "commit": "9942001" },
+      "license": "없음"
+    },
+    {
+      "id": "choose-element",
+      "kind": "selection",
+      "rule": "기본은 네이티브 button 이다. 다른 요소로 그려야 할 때(이미 링크이거나 레이아웃 요소가 바뀔 수 없을 때)만 네이티브가 아닌 요소를 쓰고, 그때는 role 과 tabindex 를 달아 같은 동작 시험을 통과시킨다",
+      "reason": "고르는 기준이 없으면 AI 가 편한 요소를 고르고 접근성을 놓친다",
+      "check": ["B-03", "uih/no-raw-button"],
+      "policy": ["REF-03", "CHECK-04"],
+      "source": { "path": "packages/ariakit-react-components/src/button/button.tsx", "line": "40-46", "commit": "9942001" },
+      "license": "MIT"
+    },
+    {
+      "id": "choose-disabled-kind",
+      "kind": "selection",
+      "rule": "비활성이 된 까닭을 보여 주거나 키보드로 닿아야 하면 포커스 가능한 비활성(aria-disabled)을 쓰고, 단순히 지금 쓸 수 없는 조작이면 네이티브 disabled 를 쓴다",
+      "reason": "두 방식은 Tab 순서가 다르다. 사용자가 비활성 버튼에서 설명을 얻어야 하는지가 가르는 기준이다",
+      "check": ["B-04", "B-05"],
+      "policy": ["REF-03"],
+      "source": { "path": "packages/ariakit-react-components/src/focusable/focusable.tsx", "line": "254-255", "commit": "9942001" },
+      "license": "MIT"
+    },
+    {
+      "id": "choose-radius-kind",
+      "kind": "selection",
+      "rule": "버튼이 부모 프레임(카드, 입력 묶음) 안에 있으면 동심 관계로 반경을 줄이고, 홀로 서 있으면 선언 반경을 쓴다. 시안이 동심 값과 다른 반경을 주면 예외로 적고 사람이 승인한다",
+      "reason": "부모와 자식의 둥근 모서리가 같은 중심을 가져야 어긋나 보이지 않는다",
+      "check": ["버튼 값"],
+      "policy": ["CHECK-02", "REF-01"],
+      "source": { "path": "packages/ariakit-tailwind/src/output.css", "line": "1666", "commit": "9942001" },
+      "license": "MIT"
+    },
+    {
+      "id": "choose-size-variant",
+      "kind": "selection",
+      "rule": "크기 변형은 글자 역할 단계로 고른다. 같은 화면에서 같은 중요도의 조작 요소는 같은 크기 변형을 쓴다. 변형을 더할 때는 글자 역할을 먼저 정하고 여백은 관계식에 맡긴다",
+      "reason": "Ariakit 의 크기는 글자 크기에서 시작해 나머지가 따라간다",
+      "check": ["크기 사이 관계", "역할 크기"],
+      "policy": ["REF-01", "CHECK-01", "CHECK-02"],
+      "source": { "path": "packages/ariakit-ui/src/styles/text.ts", "line": "335-347", "commit": "9942001" },
+      "license": "없음"
+    },
+    {
+      "id": "choose-surface-kinds",
+      "kind": "selection",
+      "rule": "표면 종류는 둘이다. 평평한 표면은 배경만 칠하고, 입체 표면은 그라디언트와 안쪽 그림자를 더한다. 변형 이름은 이 둘 가운데 하나에 대응시켜 승인 기준에 적는다",
+      "reason": "정답지가 고르는 표는 주지 않으므로, 변형이 어떤 종류의 표면인지를 승인 기준이 분명히 적어야 한다",
+      "check": ["버튼 값"],
+      "policy": ["CHECK-02", "REF-01"],
+      "source": { "path": "packages/ariakit-ui/src/styles/button.ts", "line": "64-72", "commit": "9942001" },
+      "license": "없음"
+    },
+    {
+      "id": "choose-surface-placement",
+      "kind": "selection",
+      "rule": "다른 조작 요소와 한 표면을 나눠 쓰는 버튼(툴바 안)은 그 표면 위에 두고 상태 변화로 반응을 보인다. 홀로 서 있는 중립 버튼은 쉬는 상태에서도 배경과 구별되게 한다",
+      "reason": "표면 층의 수는 색 단계를 쓰는 데 한계가 있다. 그래서 하네스는 버튼마다 표면을 새로 두지 않고, 놓인 자리의 표면을 기준으로 판정한다",
+      "check": ["버튼 값"],
+      "policy": ["CHECK-02"],
+      "source": [
+        { "path": "app/src/docs/styles/guides/mental-model/index.mdx", "line": "51", "commit": "9942001" },
+        { "path": "app/src/docs/styles/guides/mental-model/index.mdx", "line": "70-72", "commit": "9942001" }
+      ],
+      "license": "독점"
+    }
+  ]
+}

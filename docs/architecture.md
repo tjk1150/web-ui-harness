@@ -258,11 +258,11 @@ CSS 파일은 ESLint 9 의 CSS 언어 지원(`@eslint/css`)으로 같은 규칙�
 ```text
 reference/ariakit/
   sources.json        원본 저장소, 커밋, 경로별 라이선스 표
-  shared/relations.json   여러 컴포넌트가 쓰는 관계식(여백, 반경)
+  shared/relations.json   여러 컴포넌트가 쓰는 관계식(간격 단계, 반경)
   button/
     component.json    부품, 상태, 크기·변형의 뜻, 층 계약(동작·모양·제품)
     rules.json        규칙과 이유(우리 말), 고르는 기준, 검사 규칙 번호
-    relations.json    이 컴포넌트의 관계식
+    relations.json    이 컴포넌트의 관계식(세로·가로 여백, 높이, 간격). 기준은 `button/padding-block` 처럼 폴더와 번호로 가리킨다
     behavior/*.ts     동작 시험(우리 코드)
 ```
 

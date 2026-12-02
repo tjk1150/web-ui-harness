@@ -1,0 +1,27 @@
+{
+  "design": { "url": "http://localhost:4173/design.html", "capture": "ui-harness/capture/design.json" },
+  "screen": { "selector": "#screen", "evidence": ["capture:regions[0]"] },
+  "intent": { "text": "사용자가 만든 문서를 빠르게 찾아 고친다", "origin": "ai-guess" },
+  "roles": [
+    { "name": "title", "fontSize": 20, "lineHeight": 28, "token": "--text-title", "evidence": ["capture:#screen [data-uih-role=\"title\"]"], "reasons": ["R-01"] },
+    { "name": "head", "fontSize": 17, "lineHeight": 24, "token": "--text-head", "evidence": ["capture:#screen [data-uih-role=\"head\"]"], "reasons": ["R-01"] },
+    { "name": "label", "fontSize": 15, "lineHeight": 20, "token": "--text-label", "evidence": ["capture:#screen [data-uih-size=\"md\"]"], "reasons": ["R-02"] },
+    { "name": "label-lg", "fontSize": 17, "lineHeight": 24, "token": "--text-label-lg", "evidence": ["capture:#screen [data-uih-size=\"lg\"]"], "reasons": ["R-03"] }
+  ],
+  "reasons": [
+    { "id": "R-01", "text": "화면 제목은 소제목보다 한 단계 위다", "origin": "ai-guess", "relation": { "kind": "step", "upper": "role:title", "lower": "role:head", "steps": 1 } },
+    { "id": "R-02", "text": "보조 버튼 높이는 주 버튼 높이와 같다(보통 크기)", "origin": "ai-guess", "relation": { "kind": "equal", "a": "button:md/secondary.height", "b": "button:md/primary.height" } },
+    { "id": "R-03", "text": "보조 버튼 높이는 주 버튼 높이와 같다(큰 크기)", "origin": "ai-guess", "relation": { "kind": "equal", "a": "button:lg/secondary.height", "b": "button:lg/primary.height" } },
+    { "id": "R-04", "text": "사용자가 만든 문서를 빠르게 찾아 고친다", "origin": "ai-guess", "relation": { "kind": "none" } }
+  ],
+  "buttons": [
+    { "size": "md", "variant": "primary", "role": "label", "height": 40, "paddingBlock": 9, "paddingInline": 16, "radius": 8, "borderWidth": 1, "color": "#ffffff", "background": "#2d5be3", "fontFamily": "sans-serif", "evidence": ["capture:#screen [data-uih-size=\"md\"][data-uih-variant=\"primary\"]"] },
+    { "size": "md", "variant": "secondary", "role": "label", "height": 40, "paddingBlock": 9, "paddingInline": 16, "radius": 8, "borderWidth": 1, "color": "#1f2330", "background": "#ffffff", "fontFamily": "sans-serif", "evidence": ["capture:#screen [data-uih-size=\"md\"][data-uih-variant=\"secondary\"]"] },
+    { "size": "lg", "variant": "primary", "role": "label-lg", "height": 46, "paddingBlock": 10, "paddingInline": 20, "radius": 8, "borderWidth": 1, "color": "#ffffff", "background": "#2d5be3", "fontFamily": "sans-serif", "evidence": ["capture:#screen [data-uih-size=\"lg\"][data-uih-variant=\"primary\"]"] },
+    { "size": "lg", "variant": "secondary", "role": "label-lg", "height": 46, "paddingBlock": 10, "paddingInline": 20, "radius": 8, "borderWidth": 1, "color": "#1f2330", "background": "#ffffff", "fontFamily": "sans-serif", "evidence": ["capture:#screen [data-uih-size=\"lg\"][data-uih-variant=\"secondary\"]"] }
+  ],
+  "relations": [
+    { "ref": "button/padding-block", "evidence": ["ariakit:button/relations.json#padding-block"] }
+  ],
+  "exceptions": []
+}

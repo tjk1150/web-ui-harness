@@ -1,0 +1,20 @@
+/* Page layout of the specimen app. It sets no button or text values; those come from the layers. */
+body {
+  margin: 0;
+  font-family: var(--font-family-base);
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+#screen,
+#specimen {
+  max-width: 480px;
+  padding: 16px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+}

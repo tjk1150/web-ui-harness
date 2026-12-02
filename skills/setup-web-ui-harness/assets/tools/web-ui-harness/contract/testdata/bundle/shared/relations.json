@@ -1,0 +1,11 @@
+{
+  "items": [
+    {
+      "id": "radius",
+      "name": "반경",
+      "formula": "max(parent_radius - distance, min(radius, max(0.125em, parent_radius / 2)))",
+      "source": { "path": "packages/ariakit-tailwind/src/output.css", "line": "1666", "commit": "9942001" },
+      "license": "MIT"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+/* Text roles that are not buttons. Each role maps to one token pair. */
+[data-uih-role="title"] {
+  margin: 0 0 8px;
+  font-size: var(--text-title);
+  line-height: var(--text-title-line);
+  font-weight: 700;
+}
+
+[data-uih-role="head"] {
+  margin: 0 0 16px;
+  font-size: var(--text-head);
+  line-height: var(--text-head-line);
+  font-weight: 600;
+}

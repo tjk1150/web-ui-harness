@@ -1,0 +1,57 @@
+/* Appearance layer (D-016): every length, color, and font here comes from a token in tokens.css. */
+.uih-button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: var(--button-border-width) solid transparent;
+  border-radius: var(--button-radius);
+  font-family: var(--font-family-base);
+  cursor: pointer;
+}
+
+.uih-button[data-uih-size="md"] {
+  height: var(--button-height-md);
+  padding: var(--button-padding-block-md) var(--button-padding-inline-md);
+  font-size: var(--text-label);
+  line-height: var(--text-label-line);
+}
+
+.uih-button[data-uih-size="lg"] {
+  height: var(--button-height-lg);
+  padding: var(--button-padding-block-lg) var(--button-padding-inline-lg);
+  font-size: var(--text-label-lg);
+  line-height: var(--text-label-lg-line);
+}
+
+.uih-button[data-uih-variant="primary"] {
+  background: var(--color-action);
+  border-color: var(--color-action);
+  color: var(--color-on-action);
+}
+
+.uih-button[data-uih-variant="secondary"] {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+  color: var(--color-text);
+}
+
+.uih-button[data-uih-size="md"][data-uih-variant="secondary"] {
+  height: 44px;
+}
+
+.uih-button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.uih-button:active,
+.uih-button[data-pressed] {
+  transform: translateY(1px);
+}
+
+.uih-button:disabled,
+.uih-button[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

@@ -1,0 +1,29 @@
+/* Synthetic design tokens for the button specimen app. Public test data, made up for the harness. */
+:root {
+  --font-family-base: sans-serif;
+
+  --color-text: #1f2330;
+  --color-surface: #ffffff;
+  --color-action: #2d5be3;
+  --color-on-action: #ffffff;
+  --color-border: #c3c8d4;
+  --color-focus: #1b3fae;
+
+  --text-title: 20px;
+  --text-title-line: 28px;
+  --text-head: 17px;
+  --text-head-line: 24px;
+  --text-label: 15px;
+  --text-label-line: 20px;
+  --text-label-lg: 17px;
+  --text-label-lg-line: 24px;
+
+  --button-height-md: 40px;
+  --button-padding-block-md: 9px;
+  --button-padding-inline-md: 16px;
+  --button-height-lg: 50px;
+  --button-padding-block-lg: 12px;
+  --button-padding-inline-lg: 20px;
+  --button-radius: 8px;
+  --button-border-width: 1px;
+}

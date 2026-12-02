@@ -1,0 +1,12 @@
+{
+  "name": "ariakit",
+  "repository": "https://github.com/ariakit/ariakit",
+  "commit": "9942001fdb274983b064f96802a367516d26072c",
+  "licenses": [
+    { "path": "packages/ariakit-react-components", "license": "MIT" },
+    { "path": "packages/ariakit-tailwind", "license": "MIT" },
+    { "path": "packages/ariakit-ui", "license": "없음" },
+    { "path": "app", "license": "독점" },
+    { "path": "app/src/recipes", "license": "MIT" }
+  ]
+}

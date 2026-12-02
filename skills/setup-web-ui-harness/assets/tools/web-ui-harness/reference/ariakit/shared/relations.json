@@ -1,0 +1,57 @@
+{
+  "items": [
+    {
+      "id": "spacing-step",
+      "name": "간격 한 칸",
+      "formula": "step = 0.25em",
+      "summary": "여백과 간격의 한 칸은 고정 길이가 아니라 그 요소 글자 크기의 0.25배다. 자식은 부모가 풀어 낸 길이를 그대로 이어받아, 글자 크기가 다른 부분도 같은 간격을 쓴다.",
+      "variables": {
+        "em": "그 요소의 글자 크기"
+      },
+      "coefficients": {
+        "k_step": null
+      },
+      "policy": [
+        "REF-01",
+        "CHECK-02"
+      ],
+      "source": {
+        "path": "packages/ariakit-ui/src/styles/ui.css",
+        "line": "95",
+        "commit": "9942001"
+      },
+      "license": "없음"
+    },
+    {
+      "id": "radius",
+      "name": "반경",
+      "formula": "radius = max(parent_radius - d, min(declared, max(0.125em, parent_radius / 2, interpolated)))",
+      "summary": "부모 프레임 안에 있는 요소의 반경은 부모 반경에서 거리 d 를 뺀 동심값 아래로 내려가지 않는다. 선언 반경과 보간 값 가운데 하나가 그보다 크면 그것을 따른다. d 는 부모 여백, 부모 테두리, 자기 바깥 여백의 합이다. 부모 프레임이 없는 독립 버튼은 선언 반경을 그대로 쓴다. 강제 값이 켜지면 선언 반경이 이긴다.",
+      "variables": {
+        "parent_radius": "부모 반경",
+        "d": "부모 여백 + 부모 테두리 + 자기 바깥 여백",
+        "declared": "선언한 반경"
+      },
+      "coefficients": {
+        "declared": null
+      },
+      "policy": [
+        "REF-01",
+        "CHECK-02"
+      ],
+      "source": [
+        {
+          "path": "packages/ariakit-tailwind/src/output.css",
+          "line": "1666",
+          "commit": "9942001"
+        },
+        {
+          "path": "packages/ariakit-tailwind/src/output.css",
+          "line": "1696",
+          "commit": "9942001"
+        }
+      ],
+      "license": "MIT"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "items": [
+    {
+      "id": "padding-block",
+      "name": "세로 여백",
+      "formula": "round(k_py * font_size, 1px)",
+      "source": { "path": "packages/ariakit-ui/src/styles/control.ts", "line": "62-63", "commit": "9942001" },
+      "license": "없음"
+    },
+    {
+      "id": "padding-inline",
+      "name": "가로 여백",
+      "formula": "py + (1lh - 1cap) * s",
+      "source": { "path": "packages/ariakit-ui/src/styles/text-frame.ts", "line": "20-30", "commit": "9942001" },
+      "license": "없음"
+    },
+    {
+      "id": "height",
+      "name": "높이",
+      "formula": "1lh + 2 * py + 2 * border",
+      "source": { "path": "packages/ariakit-ui/src/styles/control.ts", "line": "62-63", "commit": "9942001" },
+      "license": "없음"
+    }
+  ]
+}

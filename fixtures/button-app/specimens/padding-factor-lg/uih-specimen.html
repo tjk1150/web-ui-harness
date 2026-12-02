@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>버튼 견본</title>
+    <link rel="stylesheet" href="src/tokens.css" />
+    <link rel="stylesheet" href="src/app/app.css" />
+    <link rel="stylesheet" href="src/ui/text/text.css" />
+    <link rel="stylesheet" href="src/ui/button/button-appearance.css" />
+    <script src="src/ui/button/button-behavior.static.js" defer></script>
+  </head>
+  <body>
+    <main id="specimen">
+      <h1 data-uih-role="title">버튼 견본</h1>
+      <h2 data-uih-role="head">크기와 변형</h2>
+      <div class="actions">
+        <button id="button-md-primary" type="button" class="uih-button" data-uih-part="button" data-uih-size="md" data-uih-variant="primary" data-uih-role="label">저장</button>
+        <button id="button-md-secondary" type="button" class="uih-button" data-uih-part="button" data-uih-size="md" data-uih-variant="secondary" data-uih-role="label">취소</button>
+        <button id="button-lg-primary" type="button" class="uih-button" data-uih-part="button" data-uih-size="lg" data-uih-variant="primary" data-uih-role="label-lg">새 문서</button>
+        <button id="button-lg-secondary" type="button" class="uih-button" data-uih-part="button" data-uih-size="lg" data-uih-variant="secondary" data-uih-role="label-lg">가져오기</button>
+      </div>
+      <h2 data-uih-role="head">상태</h2>
+      <div class="actions">
+        <button id="button-native-disabled" type="button" class="uih-button" data-uih-part="button" data-uih-size="md" data-uih-variant="primary" data-uih-role="label" disabled>저장</button>
+        <button id="button-focusable-disabled" type="button" class="uih-button" data-uih-part="button" data-uih-size="md" data-uih-variant="primary" data-uih-role="label" aria-disabled="true">저장</button>
+        <div id="button-non-native" class="uih-button" data-uih-part="button" data-uih-size="md" data-uih-variant="primary" data-uih-role="label" role="button" tabindex="0">저장</div>
+      </div>
+    </main>
+  </body>
+</html>

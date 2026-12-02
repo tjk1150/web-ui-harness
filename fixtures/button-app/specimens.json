@@ -1,0 +1,204 @@
+[
+  {
+    "id": "good",
+    "expect": "pass",
+    "change": "",
+    "changedFiles": [],
+    "rules": [],
+    "alsoTrips": [],
+    "policies": [
+      "CHECK-01",
+      "CHECK-02",
+      "CHECK-04",
+      "CHECK-05",
+      "CHECK-06",
+      "REF-03"
+    ]
+  },
+  {
+    "id": "raw-font-size",
+    "expect": "error",
+    "change": "버튼 모양 층(보통 크기)의 글자 크기를 역할 토큰 대신 15px 로 직접 쓴다. 렌더 값은 승인 값과 같다",
+    "changedFiles": [
+      "src/ui/button/button-appearance.css"
+    ],
+    "rules": [
+      "lint:uih/no-raw-font-size"
+    ],
+    "alsoTrips": [],
+    "policies": [
+      "CHECK-01"
+    ]
+  },
+  {
+    "id": "size-override",
+    "expect": "error",
+    "change": "화면에서 첫 버튼에 높이를 style 로 44px 덮어쓴다(소스와 렌더 결과 모두)",
+    "changedFiles": [
+      "src/app/home-screen.tsx",
+      "index.html"
+    ],
+    "rules": [
+      "lint:uih/no-size-override",
+      "render:버튼 값"
+    ],
+    "alsoTrips": [
+      "render:이유의 관계"
+    ],
+    "policies": [
+      "CHECK-02"
+    ]
+  },
+  {
+    "id": "token-literal-height",
+    "expect": "error",
+    "change": "모양 층의 보통 크기 높이를 토큰 대신 비슷한 값 42px 로 쓴다(승인 40px)",
+    "changedFiles": [
+      "src/ui/button/button-appearance.css"
+    ],
+    "rules": [
+      "render:버튼 값"
+    ],
+    "alsoTrips": [],
+    "policies": [
+      "CHECK-02",
+      "CHECK-06"
+    ]
+  },
+  {
+    "id": "padding-factor-lg",
+    "expect": "error",
+    "change": "큰 크기 버튼만 세로 여백 토큰을 10px 에서 12px 로 바꾸고, 높이 토큰을 그에 맞춰 50px 로 쓴다",
+    "changedFiles": [
+      "src/tokens.css"
+    ],
+    "rules": [
+      "render:크기 사이 관계"
+    ],
+    "alsoTrips": [
+      "render:버튼 값"
+    ],
+    "policies": [
+      "CHECK-02",
+      "REF-01"
+    ]
+  },
+  {
+    "id": "raw-button",
+    "expect": "error",
+    "change": "화면에서 보조 버튼 하나를 제품 층 대신 <button> 으로 직접 쓴다. 모양 층이 없어 브라우저 기본 글자 크기로 그려지므로 역할 크기 검사에도 걸린다. 글꼴도 기준과 다르다",
+    "changedFiles": [
+      "src/app/home-screen.tsx",
+      "index.html"
+    ],
+    "rules": [
+      "lint:uih/no-raw-button",
+      "render:버튼 표시"
+    ],
+    "alsoTrips": [
+      "render:역할 크기"
+    ],
+    "policies": [
+      "CHECK-04"
+    ]
+  },
+  {
+    "id": "role-less-text",
+    "expect": "error",
+    "change": "화면 소제목 아래에 역할 없는 <span> 글자를 더한다",
+    "changedFiles": [
+      "src/app/home-screen.tsx",
+      "index.html"
+    ],
+    "rules": [
+      "render:역할 있음"
+    ],
+    "alsoTrips": [],
+    "policies": [
+      "CHECK-01",
+      "CHECK-05"
+    ]
+  },
+  {
+    "id": "narrow-title-collapse",
+    "expect": "error",
+    "change": "480px 이하 너비에서 화면 제목 크기 토큰을 17px 로 줄여 소제목과 같아지게 한다(이유: 한 단계 위)",
+    "changedFiles": [
+      "src/tokens.css"
+    ],
+    "rules": [
+      "render:이유의 관계"
+    ],
+    "alsoTrips": [
+      "render:역할 크기"
+    ],
+    "policies": [
+      "CHECK-01"
+    ]
+  },
+  {
+    "id": "secondary-height",
+    "expect": "error",
+    "change": "보통 크기 보조 버튼에만 높이 44px 를 더해 주 버튼(40px)과 다르게 한다(이유: 같은 높이)",
+    "changedFiles": [
+      "src/ui/button/button-appearance.css"
+    ],
+    "rules": [
+      "render:이유의 관계"
+    ],
+    "alsoTrips": [
+      "render:버튼 값"
+    ],
+    "policies": [
+      "CHECK-01",
+      "CHECK-02"
+    ]
+  },
+  {
+    "id": "div-on-click",
+    "expect": "error",
+    "change": "동작 층의 네이티브가 아닌 버튼을 role, tabindex, 키 처리 없이 <div onClick> 으로 만든다(견본 화면의 해당 버튼에 반영)",
+    "changedFiles": [
+      "src/ui/button/button-behavior.tsx",
+      "uih-specimen.html"
+    ],
+    "rules": [
+      "behavior:B-01",
+      "behavior:B-03"
+    ],
+    "alsoTrips": [],
+    "policies": [
+      "REF-03"
+    ]
+  },
+  {
+    "id": "outline-none",
+    "expect": "error",
+    "change": "키보드 포커스 표시를 outline: none 으로 지운다",
+    "changedFiles": [
+      "src/ui/button/button-appearance.css"
+    ],
+    "rules": [
+      "behavior:B-06"
+    ],
+    "alsoTrips": [],
+    "policies": [
+      "REF-03"
+    ]
+  },
+  {
+    "id": "layer-import",
+    "expect": "error",
+    "change": "앱 코드(화면)가 모양 층 CSS 를 직접 가져온다. 렌더 결과는 좋은 견본과 같다",
+    "changedFiles": [
+      "src/app/home-screen.tsx"
+    ],
+    "rules": [
+      "lint:uih/layer-imports"
+    ],
+    "alsoTrips": [],
+    "policies": [
+      "CHECK-04"
+    ]
+  }
+]
