@@ -1,0 +1,19 @@
+{
+  "hooks": {
+    "BeforeTool": [
+      {
+        "matcher": "write_file|replace|run_shell_command",
+        "sequential": true,
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$GEMINI_PROJECT_DIR/tools/web-ui-harness/guard/hook.mjs\" --tool gemini",
+            "name": "web-ui-harness-guard",
+            "timeout": 5000,
+            "description": "Blocks writes to protected paths and approve runs (CHECK-03)"
+          }
+        ]
+      }
+    ]
+  }
+}

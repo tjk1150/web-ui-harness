@@ -1,0 +1,1 @@
+{"session_id":"thr_123","cwd":"/work/project","hook_event_name":"PreToolUse","model":"gpt-5-codex","turn_id":"turn_42","tool_name":"apply_patch","tool_use_id":"call_10","tool_input":{"command":"*** Begin Patch\n*** Update File: src/Button.tsx\n@@\n-a\n+b\n*** End Patch"}}

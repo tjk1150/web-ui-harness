@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/tools/web-ui-harness/guard/hook.mjs", "--tool", "claude"],
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}

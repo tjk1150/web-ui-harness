@@ -17,7 +17,11 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "devDependencies": {
+    "@babel/core": "^8.1.5",
+    "@babel/eslint-parser": "^8.1.5",
+    "@eslint/css": "^2.0.1",
     "@types/node": "^26.6.11",
+    "eslint": "^9.39.5",
     "playwright": "^1.65.2",
     "typescript": "^7.0.2"
   }
