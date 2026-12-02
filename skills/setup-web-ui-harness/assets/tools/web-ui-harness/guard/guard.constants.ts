@@ -47,3 +47,11 @@ export const BROKEN_INPUT_MESSAGE =
 
 export const UNKNOWN_TOOL_MESSAGE =
   `--tool 값이 claude, codex, gemini 가운데 하나여야 합니다(${POLICY_ID}). 훅 설정을 확인하십시오.`;
+
+// Where the installer puts the hook, relative to the project root (architecture 2.2). The hook finds the root from
+// its own place, so a tool whose working folder moved into a sub-folder is still judged against the right root.
+export const INSTALLED_GUARD_SEGMENTS: readonly string[] = ['tools', 'web-ui-harness', 'guard'];
+
+// Commands that change the working folder for the rest of a shell line, so a later relative write is judged from
+// the new folder (`cd ui-harness && echo x > approval.json`).
+export const CHANGE_DIRECTORY_COMMANDS: readonly string[] = ['cd', 'pushd'];

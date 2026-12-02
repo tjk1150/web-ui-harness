@@ -6,7 +6,8 @@
 // (file_path, command) are not documented on that page and are unconfirmed.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -109,6 +110,19 @@ describe('보호 훅(CHECK-03) 훅 명령 하위 프로세스', () => {
 });
 
 describe('보호 경로 판정(CHECK-03)', () => {
+  it('보호 파일을 가리키는 링크에 쓰는 것도 보호 경로다', () => {
+    const project = mkdtempSync(join(tmpdir(), 'uih-guard-link-'));
+    try {
+      mkdirSync(join(project, 'ui-harness'));
+      writeFileSync(join(project, 'ui-harness', 'config.json'), '{}');
+      symlinkSync(join(project, 'ui-harness', 'config.json'), join(project, 'link.json'));
+      assert.equal(isProtectedPath('link.json', project, project), true);
+      assert.equal(isProtectedPath(join(project, 'src', 'new.json'), project, project), false);
+    } finally {
+      rmSync(project, { recursive: true, force: true });
+    }
+  });
+
   const protectedCases = [
     '/work/project/tools/web-ui-harness/cli/main.ts',
     '/work/project/ui-harness/config.json',
@@ -188,6 +202,10 @@ describe('명령 판정(CHECK-03)', () => {
     '(echo x > ui-harness/config.json)',
     'sh -c "cp x ui-harness/config.json"',
     '*** Begin Patch\n*** Update File: ui-harness/config.json\n*** End Patch',
+    'cd ui-harness && echo {} > approval.json',
+    'cd tools/web-ui-harness; sed -i s/a/b/ cli/main.ts',
+    'cd src && cd ../ui-harness && cp /tmp/x approval.json',
+    'cd ./ui-harness\ncp /tmp/x config.json',
   ];
   for (const command of blocked) {
     it(`막는다: ${JSON.stringify(command)}`, () => {
@@ -219,6 +237,8 @@ describe('명령 판정(CHECK-03)', () => {
     'node script.mjs 2>&1',
     'rm -rf build/',
     'rm src/a.ts',
+    'cd src && echo x > out.txt',
+    'cd ui-harness && cat approval.json',
     '',
   ];
   for (const command of allowed) {

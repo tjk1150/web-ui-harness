@@ -409,7 +409,7 @@ AI 가 검사를 통과하려고 승인한 기준을 고치지 못하게 세 겹
 
 | 겹 | 막는 것 | 도구별 자리 |
 | --- | --- | --- |
-| 도구 훅 | 보호 경로 쓰기, `approve` 실행 | Claude Code `PreToolUse`, Codex CLI `PreToolUse`, Gemini CLI `BeforeTool`. Cursor 는 없다 |
+| 도구 훅 | 쓰기 도구로 보호 경로에 쓰는 것, 흔한 셸 쓰기(`>`, `tee`, `cp`, `mv`, `rm`, `sed -i`, `dd`, 같은 줄의 `cd` 뒤 쓰기, 링크를 거친 쓰기), `approve` 실행 | Claude Code `PreToolUse`, Codex CLI `PreToolUse`, Gemini CLI `BeforeTool`. Cursor 는 없다 |
 | 사람 터미널 승인 | AI 가 승인 기록을 만드는 것 | `approve` 는 대화형 터미널에서만 돈다 |
 | 해시 대조와 끄기 주석 무시 | 훅이 없는 도구에서 고친 기준, `eslint-disable` 주석 | `check` 가 승인 기준의 해시를 승인 기록과 견주고, 코드 안의 끄기 주석을 하네스 규칙에 적용하지 않는다 |
 
@@ -420,6 +420,8 @@ AI 가 검사를 통과하려고 승인한 기준을 고치지 못하게 세 겹
 - 렌더 검사는 `config.json` 에 적힌 화면만 본다. 적지 않은 화면의 어긋남은 정적 검사만 잡는다.
 - 대화형 터미널을 흉내 내는 AI 셸에서 훅이 없는 도구(Cursor)를 쓰면 AI 가 승인 명령을 돌릴 수 있다. 이때는 승인 기록의 변경이 커밋 차이로 드러나는 것에 기댄다.
 - AI 가 `package.json` 의 검사 명령이나 CI 설정을 고치는 것은 막지 않는다.
+- 도구 훅은 셸 글을 읽어 판정한다. 변수(`$F`), 스크립트와 다른 인터프리터(`python -c`, `node -e`), `git checkout`·`git restore`·`patch`, `curl -o`, 압축 풀기, 이름을 바꾼 패키지 스크립트로 하는 쓰기와 승인은 보지 못한다. 이 경우는 해시 대조와 커밋 차이에 기댄다.
+- `approve` 의 대화형 터미널 확인은 가짜 터미널(`script`, Python `pty`)로 넘을 수 있다. 훅이 `approve` 를 놓치면 승인 기록의 변경이 커밋 차이로 드러나는 것에 기댄다.
 - 승인 해시는 승인 기준만 덮는다. `config.json` 은 도구 훅으로만 지킨다. 훅이 없는 Cursor 에서는 커밋 차이로만 드러난다.
 - ego-browser 와 Playwright 의 Chromium 판이 다르면 글꼴 렌더링이 달라질 수 있다.
 

@@ -240,6 +240,25 @@ describe('받아들이는 기준 4: 설치한 엔진과 훅이 프로젝트에�
     assert.equal(allowed.stdout, '');
   });
 
+  test('도구의 작업 폴더가 하위 폴더여도 세 도구의 훅이 보호 경로 쓰기를 막는다(CHECK-03)', () => {
+    spawnSync('git', ['init', '-q'], { cwd: projectDir });
+    assert.equal(install('--tool', 'claude', '--tool', 'gemini', '--tool', 'codex', '--instructions', 'AGENTS.md').status, 0);
+    const claudeHook = readProjectJson('.claude/settings.json').hooks.PreToolUse.find((entry: object) => JSON.stringify(entry).includes(GUARD_FRAGMENT)).hooks[0];
+    const claudeArgs = (claudeHook.args as string[]).map((value) => value.replace('${CLAUDE_PROJECT_DIR}', projectDir));
+    const geminiHook = readProjectJson('.gemini/settings.json').hooks.BeforeTool[0].hooks[0];
+    const codexHook = readProjectJson('.codex/hooks.json').hooks.PreToolUse[0].hooks[0];
+    const target = join(projectDir, 'ui-harness', 'approval.json');
+    for (const folder of ['src', 'ui-harness']) {
+      const cwd = join(projectDir, folder);
+      const claude = runHook(claudeHook.command, claudeArgs, { hook_event_name: 'PreToolUse', cwd, tool_name: 'Write', tool_input: { file_path: target, content: '{}' } });
+      assert.match(claude.stdout, /"permissionDecision":"deny"/, `claude, cwd ${folder}: ${claude.stderr}`);
+      const gemini = runHook(geminiHook.command, [], { hook_event_name: 'BeforeTool', cwd, tool_name: 'write_file', tool_input: { file_path: target, content: '{}' } }, { GEMINI_PROJECT_DIR: projectDir });
+      assert.match(gemini.stdout, /deny|block/i, `gemini, cwd ${folder}: ${gemini.stderr}`);
+      const codex = runHook(codexHook.command, [], { hook_event_name: 'PreToolUse', cwd, tool_name: 'Write', tool_input: { file_path: target, content: '{}' } });
+      assert.match(codex.stdout, /deny/, `codex, cwd ${folder}: ${codex.stderr}`);
+    }
+  });
+
   test('Gemini CLI 와 Codex 훅 명령도 보호 경로 쓰기와 approve 실행을 막는다', () => {
     spawnSync('git', ['init', '-q'], { cwd: projectDir });
     assert.equal(install('--tool', 'gemini', '--tool', 'codex', '--instructions', 'AGENTS.md').status, 0);

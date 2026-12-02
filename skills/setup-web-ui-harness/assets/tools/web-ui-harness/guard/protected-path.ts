@@ -1,14 +1,15 @@
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 
 import { PROTECTED_DIRECTORIES, PROTECTED_FILES } from './guard.constants.ts';
+import { canonicalPath } from './guard.utils.ts';
 
 // Path of the candidate inside the project root, lower-cased (macOS and Windows disks ignore case), or undefined
 // when it is empty, holds a shell variable, or lies outside the root.
 function insideRoot(candidate: string, cwd: string, root: string): string | undefined {
   if (candidate === '' || candidate.includes('$')) return undefined;
-  const absoluteRoot = resolve(root);
+  const absoluteRoot = canonicalPath(root);
   const base = isAbsolute(cwd) ? resolve(cwd) : resolve(absoluteRoot, cwd);
-  const target = resolve(base, candidate);
+  const target = canonicalPath(resolve(base, candidate));
   const inside = relative(absoluteRoot, target);
   if (inside === '..' || inside.startsWith(`..${sep}`) || isAbsolute(inside)) return undefined;
   return inside.split(sep).join('/').toLowerCase();

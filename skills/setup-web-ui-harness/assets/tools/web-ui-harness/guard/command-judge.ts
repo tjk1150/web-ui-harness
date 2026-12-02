@@ -1,5 +1,8 @@
+import { resolve } from 'node:path';
+
 import {
   APPROVE_BLOCK_MESSAGE,
+  CHANGE_DIRECTORY_COMMANDS,
   COMMAND_PREFIXES,
   DESTRUCTIVE_COMMANDS,
   IN_PLACE_EDITORS,
@@ -106,12 +109,24 @@ function judgePatchHeaders(command: string, cwd: string, root: string): Verdict 
   return null;
 }
 
+// The working folder after a `cd <folder>` segment, or the same folder for any other segment. A target with a
+// variable or `~` cannot be read, so the folder stays as it was (a known limit of reading shell text).
+function folderAfter(segment: string, cwd: string, root: string): string {
+  const tokens = tokenize(segment);
+  if (!CHANGE_DIRECTORY_COMMANDS.includes(tokens[0] ?? '')) return cwd;
+  const target = tokens.slice(1).find((token) => !isFlag(token));
+  if (target === undefined || target.includes('$') || target.startsWith('~')) return cwd;
+  return resolve(root, cwd, target);
+}
+
 function judgeLine(command: string, cwd: string, root: string, depth: number): Verdict | null {
   const patchVerdict = judgePatchHeaders(command, cwd, root);
   if (patchVerdict) return patchVerdict;
+  let folder = cwd;
   for (const segment of splitSegments(command)) {
-    const verdict = judgeSegment(segment, cwd, root, depth);
+    const verdict = judgeSegment(segment, folder, root, depth);
     if (verdict) return verdict;
+    folder = folderAfter(segment, folder, root);
   }
   return null;
 }
