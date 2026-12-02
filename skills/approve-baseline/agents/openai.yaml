@@ -1,0 +1,3 @@
+interface:
+  display_name: "Approve Baseline"
+  short_description: "Hand the approve command to the person"

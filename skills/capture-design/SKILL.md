@@ -1,0 +1,99 @@
+---
+name: capture-design
+description: 승인한 시안이 아직 없거나 시안이 바뀌었을 때, 시안 HTML 주소를 재고(capture) 잰 값과 정답지와 기획 기록으로 ui-harness/baseline.proposed.json 을 써서 validate 를 통과시킨다. "시안 재기", "기준 제안", "baseline 제안", "시안에서 기준 만들기" 요청에도 쓴다. 승인은 하지 않는다.
+---
+
+# 시안 재고 기준 제안 쓰기
+
+시안의 값을 재고, 그 값으로 기준 제안 파일을 쓴다. 제안은 사람이 승인하기 전까지 판정에 쓰이지 않는다. 승인은 사람이 한다
+(`approve-baseline` 스킬). 정책은 BASE-01(시안은 HTML 로 받고 브라우저에서 잰다), BASE-02(의도와 이유는 근거를 밝혀 추정하고
+사람이 승인한다)다. 설계는 `docs/architecture.md` 5.1절과 5.2절에 있다.
+
+엔진은 프로젝트의 `tools/web-ui-harness/` 에 깔려 있다. 명령은 아래 꼴로 돌린다.
+
+```bash
+node tools/web-ui-harness/cli/index.mjs <명령> [인자]
+```
+
+## 순서
+
+1. `ui-harness/config.json` 의 `design.url` 에 시안 주소가 있는지 본다. 없으면 사람에게 주소를 묻는다. 시안은 HTML 코드를 담은 주소여야 한다.
+   이미지 시안과 Figma 파일은 첫 판에서 받지 않는다(BASE-01).
+2. 시안을 잰다.
+
+   ```bash
+   node tools/web-ui-harness/cli/index.mjs capture <시안 주소>
+   ```
+
+   - 브라우저는 `--browser ego|playwright` 로 고른다. 고르지 않으면 엔진이 정한다.
+   - 화면 영역 선택자를 이미 알면 `--screen <선택자>` 로 준다. 주지 않으면 엔진이 후보 1순위를 고르고, 출력에 "승인 필요"로 적는다.
+   - 기록은 `ui-harness/capture/<시안 이름>.json` 에 쓰인다. 기계가 만든 파일이라 고치지 않는다.
+3. 출력의 마지막 줄들을 읽는다.
+   - `status` 가 `unmeasurable` 이면 화면이 그림뿐이다. 값을 짐작하지 않는다(BASE-01). 같은 서버의 실제 HTML 시안을 사람에게 묻고 2번부터 다시 한다.
+   - 화면 영역의 후보와 근거(글자 밀도, 그림 면적, 토큰 사용, 조작 요소 수)가 맞는지 `regions` 로 확인한다. 선택자가 틀린 듯하면 `--screen` 으로 다시 잰다.
+4. 잰 기록(`ui-harness/capture/*.json`)의 `elements`, `tokens` 를 읽고 `ui-harness/baseline.proposed.json` 을 쓴다. 칸의 뜻은 아래 "제안 파일"에 있다.
+5. 검사한다.
+
+   ```bash
+   node tools/web-ui-harness/cli/index.mjs validate
+   ```
+
+   - 파일 이름을 주면 그 파일을 본다. 주지 않으면 `ui-harness/baseline.proposed.json` 을 본다.
+   - 실패하면 보고된 문제(파일, 칸, 정책 번호, 메시지)를 모두 고치고 다시 돌린다. 통과할 때까지 5번을 되풀이한다.
+6. 사람에게 알린다: 제안을 썼고 `validate` 를 통과했다, 판정 없는 이유와 AI 추정 이유가 몇 개인지, 승인은 `approve-baseline` 스킬의 안내대로 사람이 한다.
+
+## 제안 파일
+
+`ui-harness/baseline.proposed.json` 은 아래 칸으로 이루어진다. 모양의 실례는 `fixtures/button-app/baseline.proposed.json` 에 있고,
+타입은 `tools/web-ui-harness/baseline/baseline.types.ts` 에 있다.
+
+| 칸 | 담는 것 | 근거 |
+| --- | --- | --- |
+| `design` | 시안 주소, 잰 기록 파일 | |
+| `screen` | 화면 영역 선택자 | 잰 기록의 `regions` 위치 |
+| `intent` | 시안이 무엇을 위한 화면인가 | 기획 기록 위치, 없으면 `ai-guess` |
+| `roles` | 글자 역할마다 이름, 크기, 줄 높이, 토큰 이름, 이 크기인 이유 번호 | 잰 값 위치 |
+| `reasons` | 이유마다 번호, 글, 출처, 관계식 | 출처(`origin`) |
+| `buttons` | 크기와 변형마다 글자 역할, 높이, 여백, 반경, 테두리, 색, 글꼴 | 잰 값 위치 |
+| `relations` | 정답지 관계식 가운데 이 프로젝트가 따를 것 | 정답지 항목 위치 |
+| `exceptions` | 시안 값이 관계식과 어긋날 때 시안 값을 지키는 까닭 | 잰 값 위치 |
+
+- 값은 잰 기록의 값을 그대로 옮긴다. 짐작한 값을 넣지 않는다. 잴 수 없는 값은 비워 두지 말고 사람에게 묻는다.
+- 역할 이름은 `capture` 가 토큰에서 낸 후보(`roleCandidate`, 예: `--text-title` 의 `title`)를 먼저 쓴다. 후보가 없으면 역할의 쓰임을 보고 일반 이름을 짓고 `evidence` 에 이유를 적는다.
+- 모든 항목에 `evidence` 를 단다(BASE-02). 잰 값은 `capture:<선택자>` 꼴, 정답지 항목은 `ariakit:button/relations.json#<번호>` 꼴로 쓴다.
+
+## 의도와 이유의 근거 밝히기
+
+- 의도는 기획 기록(`docs/` 의 의도 문서, 결정 기록, 정책서)에서 찾는다. 있으면 `origin: "planning"` 으로 쓰고 `ref` 에 기록 위치를 적는다.
+  `planning` 인데 `ref` 가 없으면 `validate` 가 거부한다.
+- 기획 기록이 없으면 `origin: "ai-guess"` 로 쓴다. 기록에 있다고 지어 쓰지 않는다.
+- 디자인 이유(역할마다 크기가 왜 그 값인지)는 기록이 있어도 AI 가 추정한 것이므로, 기획 기록에 같은 말이 있을 때만 `planning` 으로 쓴다. 그 밖에는 `ai-guess` 다.
+- 사람이 승인하지 않은 이유는 판정에 쓰이지 않는다(BASE-02). 이유를 승인된 것처럼 말하지 않는다.
+
+## 관계를 담은 이유에는 관계식을 단다
+
+관계를 담은 이유는 `relation` 칸에 관계식 하나를 반드시 둔다. 없으면 `validate` 가 제안을 거부한다(BASE-02).
+
+| 꼴 | 뜻 | 칸 |
+| --- | --- | --- |
+| `order` | A 가 B 보다 크다 | `greater`, `lesser` |
+| `step` | A 가 승인한 글자 단계에서 B 보다 n 단계 위다 | `upper`, `lower`(둘 다 `role:<역할>`), `steps`(1 이상의 정수) |
+| `ratio` | A / B 가 정해진 값이다 | `numerator`, `denominator`, `value`(0 보다 큰 수) |
+| `equal` | A 와 B 가 같다 | `a`, `b` |
+
+- 값을 가리키는 말은 `role:<역할>.<fontSize 또는 lineHeight>` 와 `button:<크기>/<변형>.<height, paddingBlock, paddingInline, radius, borderWidth>` 둘이다. `step` 만 `role:<역할>` 로 역할 자체를 가리킨다.
+- 가리킨 역할과 버튼은 같은 제안 안에 있어야 한다.
+- 관계가 둘 이상이면 이유를 나눈다. 이유 하나에 관계식 하나다.
+
+## 관계로 바꿀 수 없는 이유는 "판정 없음"
+
+"사용자가 빠르게 찾는다" 같은 이유는 값 사이의 관계가 아니다. 억지로 관계식을 만들지 않는다. `relation` 을 `{ "kind": "none" }` 으로 두고 이유 글은 그대로 적는다(BASE-02).
+이 이유는 기록만 되고 검사에 쓰이지 않는다. 승인 명령은 이런 이유를 "판정 없는 이유"로 따로 보여 준다.
+
+## 하지 않는 것
+
+- `approve` 를 돌리지 않는다. 승인은 사람의 터미널에서만 된다(CHECK-03).
+- `ui-harness/baseline.approved.json`, `ui-harness/approval.json`, `ui-harness/config.json`, `tools/web-ui-harness/` 를 고치지 않는다(CHECK-03).
+- 잰 기록(`ui-harness/capture/*.json`)을 손으로 고치지 않는다.
+- 잴 수 없는 이미지 영역의 값을 짐작하지 않는다(BASE-01).
+- 근거 없는 이유를 지어 `planning` 으로 쓰지 않는다.

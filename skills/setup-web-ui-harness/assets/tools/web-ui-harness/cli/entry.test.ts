@@ -32,6 +32,14 @@ describe('엔진 입구의 Node 판 확인(D-021)', () => {
     assert.match(result.stdout, /web-ui-harness/);
   });
 
+  test('명령마다 --help 는 그 명령의 사용법을 내고 0 으로 끝난다', () => {
+    for (const command of ['capture', 'validate', 'approve', 'check']) {
+      const result = runEntry([command, '--help']);
+      assert.equal(result.status, 0, `${command}: ${result.stderr}`);
+      assert.match(result.stdout, new RegExp(`^web-ui-harness ${command}`), command);
+    }
+  });
+
   test('모르는 명령은 도움말과 함께 2 로 끝난다', () => {
     const result = runEntry(['no-such-command']);
     assert.equal(result.status, 2);

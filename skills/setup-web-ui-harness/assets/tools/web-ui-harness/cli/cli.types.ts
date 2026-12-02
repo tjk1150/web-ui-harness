@@ -7,5 +7,7 @@ export interface CommandModule {
 
 export interface CommandEntry {
   summary: string;
+  // One usage line, without the tool name. Printed for `<command> --help` without loading the command.
+  usage: string;
   load: () => Promise<CommandModule>;
 }

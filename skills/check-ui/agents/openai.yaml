@@ -1,0 +1,3 @@
+interface:
+  display_name: "Check UI"
+  short_description: "Run the harness check and fix the code"

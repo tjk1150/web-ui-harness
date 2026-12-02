@@ -6,9 +6,9 @@ import { chooseBrowser, isEgoAvailable, openBrowser } from '../browser/select.ut
 import { CAPTURE_DIR } from '../capture/capture.constants.ts';
 import { captureDesign } from '../capture/capture.ts';
 import { captureFileName } from '../capture/capture.utils.ts';
-import { EXIT_FAILED, EXIT_OK, EXIT_USAGE } from './cli.constants.ts';
+import { EXIT_FAILED, EXIT_OK, EXIT_USAGE, USAGE_CAPTURE } from './cli.constants.ts';
 
-const USAGE = 'capture <시안 주소> [--browser ego|playwright] [--screen <선택자>] [--out <파일>]\n';
+const USAGE = `${USAGE_CAPTURE}\n`;
 
 // capture <url>: measures a design page and writes ui-harness/capture/<name>.json (BASE-01).
 export async function run(args: string[]): Promise<number> {
