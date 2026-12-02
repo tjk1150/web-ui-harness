@@ -1,0 +1,15 @@
+{
+  "component": "button",
+  "summary": "시험용 버튼 정답지",
+  "source": { "path": "packages/ariakit-react-components/src/button/button.tsx", "line": "65-68", "commit": "9942001" },
+  "license": "MIT",
+  "items": [
+    {
+      "id": "root",
+      "kind": "part",
+      "summary": "누르는 요소",
+      "source": { "path": "packages/ariakit-react-components/src/button/button.tsx", "line": "66", "commit": "9942001" },
+      "license": "MIT"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "items": [
+    {
+      "id": "native-first",
+      "rule": "가능하면 네이티브 button 요소를 쓴다",
+      "reason": "키보드 작동과 접근성을 브라우저가 맡는다",
+      "source": { "path": "packages/ariakit-react-components/src/button/utils.ts", "line": "6-10", "commit": "9942001" },
+      "license": "MIT"
+    }
+  ]
+}

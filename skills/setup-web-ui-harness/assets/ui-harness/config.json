@@ -1,0 +1,12 @@
+{
+  "design": { "url": "http://localhost:4173/design.html" },
+  "screens": [{ "name": "home", "url": "http://localhost:5173/", "widths": [375, 1280] }],
+  "specimen": { "url": "http://localhost:5173/uih-specimen" },
+  "layers": {
+    "button": {
+      "behavior": ["src/ui/button/button-behavior.tsx"],
+      "appearance": ["src/ui/button/button-appearance.css"],
+      "product": ["src/ui/button/button.tsx"]
+    }
+  }
+}

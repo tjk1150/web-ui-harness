@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>합성 시안</title>
+    <link rel="stylesheet" href="tokens.css" />
+    <style>
+      body { margin: 0; font-family: sans-serif; color: #333333; background: #ffffff; }
+      .doc { width: 720px; padding: 24px; }
+      .doc h1 { font-size: 24px; line-height: 32px; margin: 0 0 12px; }
+      .doc p { font-size: 15px; line-height: 24px; margin: 0 0 12px; }
+      #screen { width: 360px; padding: 16px; color: var(--color-text); }
+      .title { display: block; margin: 0 0 8px; font-size: var(--text-title); line-height: 30px; font-weight: 700; }
+      .head { display: block; margin: 0 0 16px; font-size: var(--text-head); line-height: 24px; font-weight: 600; }
+      .actions { display: flex; gap: 8px; margin: 0 0 16px; }
+      .btn-primary {
+        box-sizing: border-box; height: var(--button-height); padding: 10px 16px; border: 0;
+        border-radius: var(--button-radius); background: var(--button-bg); color: var(--button-fg);
+        font-family: sans-serif; font-size: var(--text-label); line-height: 20px;
+      }
+      .shot { display: block; width: 320px; height: 200px; }
+    </style>
+  </head>
+  <body>
+    <section class="doc">
+      <h1>버튼 시안 설명</h1>
+      <p>이 문서는 아래 화면 시안이 무엇을 위한 것인지 설명한다. 설명 글의 크기는 화면의 기준이 아니다.</p>
+      <p>주 버튼은 저장, 보조 동작은 글자 버튼으로 쓴다. 화면 캡처 그림은 참고용이다.</p>
+    </section>
+    <section id="screen">
+      <h2 class="title">문서 목록</h2>
+      <p class="head">최근에 고친 문서</p>
+      <div class="actions">
+        <button class="btn-primary" type="button">저장</button>
+      </div>
+      <img class="shot" src="screen-shot.svg" alt="화면 캡처" />
+    </section>
+  </body>
+</html>

@@ -6,6 +6,9 @@
 /rag/hooks.log
 __pycache__/
 
+# web-ui-harness: installed packages and browser downloads
+/node_modules/
+
 # D-030: local list of names kept out of this repository
 /.private-names
 

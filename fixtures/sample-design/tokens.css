@@ -1,0 +1,17 @@
+/* Synthetic design tokens: primitive -> semantic -> component. Public test data, made up for the harness. */
+:root {
+  --blue-500: #3366ff;
+  --gray-900: #1f2330;
+  --white: #ffffff;
+  --size-17: 17px;
+  --size-15: 15px;
+  --color-primary: var(--blue-500);
+  --color-text: var(--gray-900);
+  --text-title: 22px;
+  --text-head: var(--size-17);
+  --text-label: var(--size-15);
+  --button-bg: var(--color-primary);
+  --button-fg: var(--white);
+  --button-height: 40px;
+  --button-radius: 8px;
+}

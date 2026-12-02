@@ -1,0 +1,14 @@
+{
+  "items": [
+    {
+      "id": "padding-block",
+      "name": "세로 여백",
+      "formula": "round(k_py * font_size, 1px)",
+      "source": [
+        { "path": "packages/ariakit-ui/src/styles/control.ts", "line": "62-63", "commit": "9942001" },
+        { "path": "packages/ariakit-ui/src/utils/styles.ts", "line": "65", "commit": "9942001" }
+      ],
+      "license": "없음"
+    }
+  ]
+}

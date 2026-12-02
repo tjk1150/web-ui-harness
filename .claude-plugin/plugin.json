@@ -1,0 +1,17 @@
+{
+  "name": "web-ui-harness",
+  "version": "0.0.1",
+  "description": "Turn an approved web design and the Ariakit answer key into a button contract, then check that AI-built React UI keeps it.",
+  "repository": "https://github.com/tjk1150/web-ui-harness",
+  "keywords": ["ui", "design-system", "lint", "ariakit", "harness"],
+  "author": {
+    "name": "tjk1150",
+    "url": "https://github.com/tjk1150"
+  },
+  "skills": [
+    "./skills/setup-web-ui-harness",
+    "./skills/capture-design",
+    "./skills/approve-baseline",
+    "./skills/check-ui"
+  ]
+}
