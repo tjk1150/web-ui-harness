@@ -1,0 +1,10 @@
+# concept-to-spec: the saved conversations stay on this machine
+/rag/raw/
+/rag/index/
+/rag/ledger/
+/rag/state/
+/rag/hooks.log
+__pycache__/
+
+# D-030: local list of names kept out of this repository
+/.private-names
