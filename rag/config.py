@@ -11,6 +11,7 @@ INDEX_STATE = ROOT / "index" / "index_state.json"
 STATE = ROOT / "state"
 SETUP_REPORT = STATE / "setup-report.md"  # the setup skill's installer writes it; the next Stop hook tells it once
 LOG = ROOT / "hooks.log"
+SESSIONS = ROOT / "sessions"  # turns the hooks of other agents keep (capture.py); read like Claude Code transcripts
 LEDGER = ROOT / "ledger" / "ledger.json"
 SYNONYMS_FILE = ROOT / "synonyms.tsv"
 EVALSET_FILE = ROOT / "evalset.tsv"
@@ -34,9 +35,10 @@ SAVE_INTERVAL = datetime.timedelta(hours=2)
 
 
 def transcript_dirs(project_dir=PROJECT_DIR):
-    """The project's transcript folder and its worktree siblings. A session that enters a git worktree keeps its id but
-    writes the rest of its transcript to <project folder>--claude-worktrees-<name>."""
-    return [project_dir] + sorted(project_dir.parent.glob(project_dir.name + "--claude-worktrees-*"))
+    """The project's transcript folder, its worktree siblings, and rag/sessions. A session that enters a git worktree
+    keeps its id but writes the rest of its transcript to <project folder>--claude-worktrees-<name>. Agents other than
+    Claude Code keep their turns in rag/sessions (SESSIONS is read at call time so a test can point it elsewhere)."""
+    return [project_dir] + sorted(project_dir.parent.glob(project_dir.name + "--claude-worktrees-*")) + [SESSIONS]
 
 
 def transcript_path(session_id, project_dir=PROJECT_DIR):

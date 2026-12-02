@@ -7,10 +7,12 @@ OWNER_SPEAKERS = ("소유자", "소유자(질문 카드 답)")
 SKIPPED_SPEAKERS = ("시스템", "압축 요약")
 # A decision about how the knowledge base itself is kept (counting rules, check scripts), not a product rule.
 TOOL_DECISION = re.compile(r"tools/|\.mjs|\.py\b|check\.mjs|정책 근거에는|바뀐 기록에만")
-# Text the app writes in a user line or a prompt in the owner's place. The transcript reader calls such lines 시스템 and the
+# Text the app writes in a user line or a prompt in the owner's place, and the setup report an agent may hand back as
+# its next prompt after the turn-end hook kept it going. The transcript reader calls such lines 시스템 and the
 # prompt hook builds no prompt for them (the hook sees only the text, not the line's origin).
 SYSTEM_PREFIXES = ("<task-notification", "<system-reminder", "<command-", "<local-command",
-                   "Another Claude session sent a message", "<agent-message", "<side-sessions-event",
+                   "Another Claude session sent a message", "<agent-message", "<cross-session-message",
+                   "<side-sessions-event", "<setup-report",
                    "<ci-monitor-event", "[Request interrupted by user")
 
 # A Claude message that asks the owner to choose (an interview question). An owner answer right after one is a decision

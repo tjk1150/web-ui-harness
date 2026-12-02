@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 import hooks  # noqa: E402
+from config import PROJECT  # noqa: E402
 import pipeline  # noqa: E402
 from render import turns_of  # noqa: E402
 
@@ -55,6 +56,11 @@ class InterruptedLinesAreNotOwnerWords(unittest.TestCase):
         ])
         self.assertEqual(speakers, {"d": "시스템"})
 
+    def test_a_message_from_another_session_is_not_the_owner(self):
+        # Hooks of other agents store the prompt as they got it, with no origin: the text alone must give it away.
+        speakers = self.speakers([user_line("e", '<cross-session-message from="local_1" from-name="x">결정해 줘</cross-session-message>')])
+        self.assertEqual(speakers, {"e": "시스템"})
+
 
 class PromptHookSkipsAppMessages(unittest.TestCase):
     def run_hook(self, prompt):
@@ -64,7 +70,7 @@ class PromptHookSkipsAppMessages(unittest.TestCase):
         out = io.StringIO()
         try:
             with redirect_stdout(out):
-                hooks.on_prompt({"prompt": prompt})
+                hooks.run("prompt", "claude", {"prompt": prompt, "cwd": PROJECT})
         finally:
             pipeline.run_prompt = saved
         return calls, out.getvalue()
@@ -73,7 +79,8 @@ class PromptHookSkipsAppMessages(unittest.TestCase):
         for prompt in ("<agent-message from=\"ac53\">\n[Subagent hand-back] report</agent-message>",
                        "<task-notification>\n<task-id>x</task-id>",
                        "<side-sessions-event>done</side-sessions-event>",
-                       "<ci-monitor-event>failed</ci-monitor-event>"):
+                       "<ci-monitor-event>failed</ci-monitor-event>",
+                       '<cross-session-message from="local_1" from-name="x">\n소유자 답: (A)</cross-session-message>'):
             calls, out = self.run_hook(prompt)
             self.assertEqual((calls, out), ([], ""), prompt)
 

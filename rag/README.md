@@ -5,9 +5,27 @@
 
 명령은 저장소 뿌리에서 `python3 rag/<파일>` 로 부른다.
 
-- 원본 대화: `~/.claude/projects/<저장소 경로의 글자·숫자 밖 문자를 - 로 바꾼 이름>/*.jsonl` (`config.PROJECT_DIR`)
+- 원본 대화(Claude Code): `~/.claude/projects/<저장소 경로의 글자·숫자 밖 문자를 - 로 바꾼 이름>/*.jsonl` (`config.PROJECT_DIR`)
+- 원본 대화(다른 AI): `rag/sessions/<세션>.jsonl` (`config.SESSIONS`). 훅이 받은 질문과 답을 한 줄씩 적는다(`capture.py`)
 - 결정 표와 정책: `docs/decisions.tsv`, `docs/policy/`
-- 훅은 이 저장소 안에서 연 세션에서만 움직인다(`.claude/settings.json`, `hooks.py` 가 `cwd` 를 본다).
+- 훅은 이 저장소 안에서 연 세션에서만 움직인다(`hooks.py` 가 `cwd` 나 작업 폴더를 본다).
+
+## AI 도구마다
+
+훅이 받는 글과 돌려주는 답의 모양은 도구마다 다르다. `agents.py` 한 곳이 그 차이를 맡고, `hooks.py <동작> <도구>` 가 그것을 쓴다.
+
+| 도구 | 훅 파일 | 대화 원본 | 질문마다 붙는 자료 | 설치 직후 설명 |
+| --- | --- | --- | --- | --- |
+| Claude Code | `.claude/settings.json` | 자기 세션 기록 | 붙는다 | Stop 훅 |
+| Codex CLI | `.codex/hooks.json` | `rag/sessions/` | 붙는다 | Stop 훅 |
+| Gemini CLI | `.gemini/settings.json` | `rag/sessions/` | 붙는다 | AfterAgent 훅 |
+| Cursor | `.cursor/hooks.json` | `rag/sessions/` | 붙지 않는다(질문 훅은 허용과 차단만 한다) | stop 훅의 `followup_message` |
+
+- `rag/sessions/` 의 줄은 Claude Code 기록과 같은 모양(type, uuid, timestamp, message)이라 저장, 색인, 장부가 그대로 읽는다.
+- 다른 AI 의 질문 카드는 남지 않는다. 훅이 넘겨주는 글은 질문과 최종 답뿐이다.
+- Cursor 는 질문마다 자료를 받지 못하므로 세션 id 도 듣지 못한다. `ledger.py mark-last` 에 쓸 id 는 `rag/sessions/` 에서 가장 최근에 바뀐 파일의 이름이다.
+- 다른 AI 의 훅 파일에는 `rag/hooks.py` 의 절대 경로가 들어간다. Codex 는 프로젝트 폴더를 알려 주는 환경 변수가 없다. 폴더를
+  옮기면 설치 스킬을 다시 돌린다.
 
 ## 전략
 
@@ -113,4 +131,4 @@ npm run rag:test
 - 두 세션이 동시에 저장하거나 색인을 만들 때의 잠금이 없다.
 - `ledger.py mark` 는 uuid 나 결정 번호의 오타를 받아들인다. 실제 말은 pending 으로 남으므로 잊히지는 않는다.
 - `mark-last` 는 그 세션의 마지막 소유자 말을 표시한다. 답을 기다리지 않고 말을 하나 더 보내면 그 말이 표시된다.
-- 원본 대조는 Claude Code 가 세션 원본(jsonl)을 지우기 전까지만 할 수 있다.
+- 원본 대조는 Claude Code 가 세션 원본(jsonl)을 지우기 전까지만 할 수 있다. `rag/sessions/` 는 지우지 않는 한 남는다.

@@ -8,3 +8,6 @@ __pycache__/
 
 # D-030: local list of names kept out of this repository
 /.private-names
+
+# concept-to-spec: the saved conversations stay on this machine
+/rag/sessions/
