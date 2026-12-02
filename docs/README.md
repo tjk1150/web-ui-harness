@@ -14,4 +14,4 @@
 | 명세 | 열린 질문 | `docs/open-questions.md` | 아직 답이 없는 질문 | 진행 |
 | 설계 | 아키텍처 | `docs/architecture.md` | 모듈, 데이터 흐름, 재기·승인·판정 단계, 정책과 검사 규칙의 연결, 제안 상태의 결정 | 있음 |
 | 설계 | 첫 판 구현 계획 | `docs/plan/first-release.md` | 완료 기준, 물결별 티켓, 받아들이는 기준, 판정표 | 있음 |
-| 참고 분석 | 발견 목록 | `docs/baseline/findings.md` | 참고 원본에서 읽은 사실, 증거, 대조 질문, 처리 | 비어 있음 |
+| 참고 분석 | 발견 목록 | `docs/baseline/findings.md` | Ariakit(커밋 9942001)에서 읽은 사실 AK-01~AK-27, 증거, 대조 질문, 처리. 처리는 Q-03 이 묻는다 | 진행 |
