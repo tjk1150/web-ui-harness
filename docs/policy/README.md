@@ -80,3 +80,5 @@ node tools/kb/rag-chain.mjs
 | D-021 | 엔진을 TypeScript 원본으로 빌드 없이 Node 22.18 이상에서 돌리고 ESLint 9 를 쓴다. [아키텍처 문서](../architecture.md)의 2절과 [첫 판 계획](../plan/first-release.md)의 T-00 |
 | D-027 | 발견 접두어 AK. `project.config.json` 과 [발견 목록](../baseline/findings.md) |
 | D-030 | 특정 프로젝트와 소유자 시안의 이름·값을 저장소에 적지 않는다. `CLAUDE.md` 의 지킬 조건 |
+| D-042 | concept-to-spec 의 제품 결정은 concept-to-spec 저장소에 적는다. [열린 질문](../open-questions.md)의 Q-01 |
+| D-043 | Ariakit 발견의 처리. [발견 목록](../baseline/findings.md)의 처리 칸 |
