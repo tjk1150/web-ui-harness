@@ -76,6 +76,7 @@ export function formatContract(contract: Contract): string[] {
   );
   if (contract.unsupportedRelations.length > 0) lines.push(`  계산기가 없는 관계: ${contract.unsupportedRelations.join(', ')}`);
   lines.push(`  판정할 이유: ${contract.rules.map((rule) => rule.reasonId).join(', ') || '없음'}`);
+  lines.push(...contract.warnings.map((warning) => `  경고: ${warning.relation}: ${warning.message} (${warning.policy})`));
   return lines;
 }
 

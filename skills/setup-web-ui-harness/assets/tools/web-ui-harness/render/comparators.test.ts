@@ -25,6 +25,7 @@ function contractOf(reasons: Reason[] = []): Contract {
     rules: rulesFromReasons(reasons),
     unjudgedReasons: [],
     conflicts: [],
+    warnings: [],
   };
 }
 

@@ -28,7 +28,7 @@ export const CALC_PAGE_URL = 'about:blank';
 export const MESSAGE_DIGITS = 3;
 
 // kb: 규칙 아님 (계산기가 맞출 것이 없을 때 돌려주는 빈 결과)
-export const EMPTY_FIT: FitOutcome = { coefficients: {}, conflicts: [] };
+export const EMPTY_FIT: FitOutcome = { coefficients: {}, conflicts: [], warnings: [] };
 
 // A value key for a text role's font size, as in role:title.fontSize.
 export const FONT_SIZE_REF = /^role:([^.\s]+)\.fontSize$/;

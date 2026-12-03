@@ -28,6 +28,15 @@ export interface Conflict {
   policy: 'REF-01' | 'CHECK-01' | 'CHECK-02';
 }
 
+// A fit that holds but says little, such as k_py = 0 for buttons with no vertical padding (REF-01). It does not block
+// approval; the approve command shows it so the person can drop the relation or check the design.
+export interface ContractWarning {
+  relation: string;
+  subjects: string[];
+  message: string;
+  policy: 'REF-01';
+}
+
 export interface FittedCoefficient {
   name: string;
   value: number;
@@ -63,6 +72,7 @@ export interface Contract {
   rules: ContractRule[];
   unjudgedReasons: Reason[];
   conflicts: Conflict[];
+  warnings: ContractWarning[];
 }
 
 export interface ContractInput {
@@ -91,6 +101,7 @@ export interface FitContext {
 export interface FitOutcome {
   coefficients: Record<string, FittedCoefficient>;
   conflicts: Conflict[];
+  warnings: ContractWarning[];
 }
 
 export interface RelationCalculator {

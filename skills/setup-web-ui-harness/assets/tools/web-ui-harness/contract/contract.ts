@@ -15,6 +15,7 @@ import type {
   CalcEvaluator,
   Conflict,
   Contract,
+  ContractWarning,
   ContractInput,
   ExpectedButtonValues,
   FittedCoefficient,
@@ -60,6 +61,7 @@ export async function computeContract(input: ContractInput): Promise<Contract> {
   const { baseline, approvedReasons, reference, evaluate } = input;
   const { samples, conflicts: roleConflicts } = readSamples(baseline);
   const conflicts: Conflict[] = [...roleConflicts];
+  const warnings: ContractWarning[] = [];
   const coefficients: Record<string, FittedCoefficient> = {};
   const appliedRelations: string[] = [];
   const unsupportedRelations: string[] = [];
@@ -80,6 +82,7 @@ export async function computeContract(input: ContractInput): Promise<Contract> {
     const outcome = await calculator.fit({ buttons: samples, excluded, evaluate });
     Object.assign(coefficients, outcome.coefficients);
     conflicts.push(...outcome.conflicts);
+    warnings.push(...outcome.warnings);
   }
 
   const rules = rulesFromReasons(approvedReasons);
@@ -100,6 +103,7 @@ export async function computeContract(input: ContractInput): Promise<Contract> {
     rules,
     unjudgedReasons: listUnjudgedReasons({ reasons: [...approvedReasons] }),
     conflicts,
+    warnings,
   };
 }
 
