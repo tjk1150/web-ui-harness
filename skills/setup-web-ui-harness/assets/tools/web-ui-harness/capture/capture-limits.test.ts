@@ -1,7 +1,7 @@
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
@@ -198,16 +198,76 @@ describe('시안 재기의 한계 고침(BASE-01)', { skip: fixtureSkip }, () =>
     assert.equal(existsSync(join(root, 'ui-harness/capture')), false);
   });
 
-  test('capture 명령은 설정과 다른 시안 주소면 설정의 상태를 재지 않았다고 알린다', async () => {
+  // A project folder whose config names `configUrl` and these states.
+  const project = (configUrl: string, states: unknown) => {
     const root = mkdtempSync(join(tmpdir(), 'uih-states-'));
     mkdirSync(join(root, 'ui-harness'));
-    const config = { design: { url: `${server.url}/other.html`, states: [{ name: 'menu-open', actions: [{ click: '#menu-button' }] }] } };
-    writeFileSync(join(root, 'ui-harness/config.json'), JSON.stringify(config));
-    const url = `${server.url}/states.html`;
-    const result = await promisify(execFile)(process.execPath, [entry, 'capture', url, '--browser', 'playwright'], { cwd: root, encoding: 'utf8' });
-    assert.match(result.stdout, /상태 1개/);
-    assert.match(result.stdout, /other\.html/);
+    writeFileSync(join(root, 'ui-harness/config.json'), JSON.stringify({ design: { url: configUrl, states } }));
+    return root;
+  };
+  const runCapture = (root: string, url: string) =>
+    promisify(execFile)(process.execPath, [entry, 'capture', url, '--browser', 'playwright'], { cwd: root, encoding: 'utf8' });
+  const menuOpen = { name: 'menu-open', actions: [{ click: '#menu-button' }] };
+
+  test('capture 명령은 설정과 다른 시안 주소면 설정의 상태를 재지 않았다고 표준 오류에 경고하고 0 으로 끝난다(D-038)', async () => {
+    const root = project(`${server.url}/other.html`, [menuOpen]);
+    const result = await runCapture(root, `${server.url}/states.html`);
+    assert.match(result.stderr, /경고: .*상태 1개.*other\.html/);
+    assert.doesNotMatch(result.stdout, /상태 1개/);
     assert.equal(existsSync(join(root, 'ui-harness/capture/states.menu-open.json')), false);
+  });
+
+  test('capture 명령은 주소가 달라도 설정의 상태 목록이 틀리면 설정 오류로 끝난다', async () => {
+    const root = project(`${server.url}/other.html`, [{ name: 'a/b', actions: [] }]);
+    await assert.rejects(runCapture(root, `${server.url}/states.html`), (error: { code?: number; stderr?: string }) => error.code === 1 && /design\.states\[0\]/.test(error.stderr ?? ''));
+  });
+
+  test('capture 명령은 쓰다가 하나라도 실패하면 이번에 쓴 기록을 되돌린다', async () => {
+    const url = `${server.url}/states.html`;
+    const root = project(url, [menuOpen]);
+    // A folder where the state record should go makes that one write fail after the default record is in place.
+    mkdirSync(join(root, 'ui-harness/capture/states.menu-open.json'), { recursive: true });
+    await assert.rejects(runCapture(root, url), (error: { code?: number }) => error.code === 1);
+    assert.deepEqual(readdirSync(join(root, 'ui-harness/capture')), ['states.menu-open.json']);
+  });
+
+  test('capture 명령은 되돌릴 때 전에 있던 기록을 그대로 돌려놓는다', async () => {
+    const url = `${server.url}/states.html`;
+    const root = project(url, [menuOpen]);
+    const captureDir = join(root, 'ui-harness/capture');
+    mkdirSync(captureDir, { recursive: true });
+    writeFileSync(join(captureDir, 'states.json'), '전에 있던 기록');
+    mkdirSync(join(captureDir, 'states.menu-open.json'));
+    await assert.rejects(runCapture(root, url), (error: { code?: number }) => error.code === 1);
+    assert.equal(readFileSync(join(captureDir, 'states.json'), 'utf8'), '전에 있던 기록');
+  });
+
+  test('capture 명령은 다른 기록 묶음(--out)의 상태 기록과, 설정이 없을 때의 상태 기록은 지우지 않는다(D-039)', async () => {
+    const url = `${server.url}/states.html`;
+    const root = project(url, [menuOpen]);
+    const captureDir = join(root, 'ui-harness/capture');
+    mkdirSync(captureDir, { recursive: true });
+    // Same url, written under another --out name: states.v2.json and its state records.
+    writeFileSync(join(captureDir, 'states.v2.old.json'), JSON.stringify({ url, state: 'old' }));
+    await runCapture(root, url);
+    assert.ok(existsSync(join(captureDir, 'states.v2.old.json')));
+    rmSync(join(root, 'ui-harness/config.json'));
+    await runCapture(root, url);
+    assert.ok(existsSync(join(captureDir, 'states.menu-open.json')));
+  });
+
+  test('capture 명령은 설정에서 빠진 상태의 옛 기록 가운데 자기가 같은 주소로 쓴 것만 지운다(D-039)', async () => {
+    const url = `${server.url}/states.html`;
+    const root = project(url, [menuOpen]);
+    await runCapture(root, url);
+    const captureDir = join(root, 'ui-harness/capture');
+    // A record of another design whose name looks like a state record, and a file a person made.
+    writeFileSync(join(captureDir, 'states.other.json'), JSON.stringify({ url: `${server.url}/states.other.html`, state: null }));
+    writeFileSync(join(captureDir, 'states.notes.json'), JSON.stringify({ note: '사람이 쓴 파일' }));
+    writeFileSync(join(root, 'ui-harness/config.json'), JSON.stringify({ design: { url, states: [] } }));
+    const result = await runCapture(root, url);
+    assert.deepEqual(readdirSync(captureDir).sort(), ['states.json', 'states.notes.json', 'states.other.json']);
+    assert.match(result.stdout, /states\.menu-open\.json/);
   });
 
   test('capture 명령은 설정의 시안 주소면 기본 상태와 설정의 상태마다 따로 기록한다', async () => {

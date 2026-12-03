@@ -12,16 +12,17 @@ const entry = fileURLToPath(new URL('./index.mjs', import.meta.url));
 const proposedSample = fileURLToPath(new URL('../baseline/testdata/proposed.json', import.meta.url));
 
 // A project folder with a proposal and, when given, a config whose design url is `configUrl`.
-function project(configUrl: string | undefined, options: { states?: string[]; evidence?: string } = {}): string {
+function project(configUrl: string | undefined, options: { states?: string[]; evidence?: string; brokenConfig?: boolean; breakShape?: boolean } = {}): string {
   const root = mkdtempSync(join(tmpdir(), 'uih-validate-'));
   mkdirSync(join(root, 'ui-harness'));
   const proposal = JSON.parse(readFileSync(proposedSample, 'utf8')) as Baseline;
   if (options.evidence) proposal.roles[0].evidence = [options.evidence];
+  if (options.breakShape) proposal.buttons[0].evidence = [];
   writeFileSync(join(root, 'ui-harness/baseline.proposed.json'), `${JSON.stringify(proposal, null, 2)}\n`);
   if (configUrl !== undefined) {
     const states = options.states?.map((name) => ({ name, actions: [{ click: '#open' }] }));
     const config = { design: { url: configUrl, ...(states ? { states } : {}) }, screens: [], specimen: { url: 'http://localhost:5173/uih-specimen.html' }, layers: {} };
-    writeFileSync(join(root, 'ui-harness/config.json'), `${JSON.stringify(config, null, 2)}\n`);
+    writeFileSync(join(root, 'ui-harness/config.json'), options.brokenConfig ? '{ "design": ' : `${JSON.stringify(config, null, 2)}\n`);
   }
   return root;
 }
@@ -72,5 +73,24 @@ describe('validate: 상태 기록을 가리키는 근거(BASE-01)', () => {
   test('설정 파일이 없으면 상태 이름을 견주지 않는다', () => {
     const result = validateIn(project(undefined, { evidence: 'capture@dialog:#dialog p' }));
     assert.equal(result.status, 0, result.stderr);
+  });
+
+  test('설정 파일이 깨져 있으면 상태 근거를 견줄 수 없다고 거부한다', () => {
+    const result = validateIn(project(proposalUrl, { states: ['menu-open'], evidence: 'capture@menu-open:#menu li', brokenConfig: true }));
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /ui-harness\/config\.json/);
+    assert.match(result.stderr, /roles\[0\]\.evidence\[0\]/);
+  });
+
+  test('설정 파일이 깨져 있어도 상태 근거가 없으면 견주지 않는다', () => {
+    const result = validateIn(project(proposalUrl, { brokenConfig: true }));
+    assert.equal(result.status, 0, result.stderr);
+  });
+
+  test('형식 오류와 설정에 없는 상태 근거를 한 번에 모두 알린다', () => {
+    const result = validateIn(project(proposalUrl, { states: ['menu-open'], evidence: 'capture@dialog:#dialog p', breakShape: true }));
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /buttons\[0\]\.evidence/);
+    assert.match(result.stderr, /roles\[0\]\.evidence\[0\].*dialog|dialog.*roles\[0\]\.evidence\[0\]/);
   });
 });
