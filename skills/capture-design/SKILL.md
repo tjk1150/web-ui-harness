@@ -33,7 +33,7 @@ node tools/web-ui-harness/cli/index.mjs <명령> [인자]
    - `status` 가 `unmeasurable` 이면 화면이 그림뿐이다. 값을 짐작하지 않는다(BASE-01). 같은 서버의 실제 HTML 시안을 사람에게 묻고 2번부터 다시 한다.
    - 화면 영역의 후보와 근거(글자 밀도, 그림 면적, 토큰 사용, 조작 요소 수)가 맞는지 `regions` 로 확인한다. 선택자가 틀린 듯하면 `--screen` 으로 다시 잰다.
    - `inside` 칸이 있는 후보는 설명 글과 화면이 섞인 블록의 안쪽 블록이다. "섞여 있습니다" 경고가 나오면 경고가 알려 준 안쪽 후보 가운데 화면을 골라 `--screen` 으로 다시 잰다.
-   - `경고:` 줄을 모두 읽는다. 배율 경고는 4번의 `box` 와 `rendered` 를, 토큰 경고는 4번의 `tokenValues` 를 보라는 뜻이다.
+   - `경고:` 줄을 모두 읽는다. 배율 경고는 4번의 `box` 와 `rendered` 를, 토큰 경고는 4번의 `tokenValues` 를 보라는 뜻이다. 애니메이션 경고는 움직이던 요소를 멈춰 쟀다는 뜻이다. 끝이 있는 것은 끝난 모습, 끝없이 도는 것은 시작 모습이 기록에 담긴다.
 4. 잰 기록(`ui-harness/capture/*.json`)의 `elements`, `tokens`, `textStyles` 를 읽고 `ui-harness/baseline.proposed.json` 을 쓴다. 칸의 뜻은 아래 "잰 기록 읽기"와 "제안 파일"에 있다.
 5. 검사한다.
 

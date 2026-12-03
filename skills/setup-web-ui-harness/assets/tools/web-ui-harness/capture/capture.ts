@@ -1,9 +1,17 @@
 import type { BrowserPort } from '../browser/browser.types.ts';
 import type { DesignState } from '../config/config.types.ts';
-import { PAGE_SCRIPT_OPTIONS } from './capture.constants.ts';
+import { PAGE_SCRIPT_OPTIONS, SETTLE_PASSES } from './capture.constants.ts';
 import type { CaptureOptions, CaptureResult, PageInspection } from './capture.types.ts';
-import { groupTextStyles, mixedRegionWarnings, rankRegions, scaledWarnings, tokenValueWarnings, withRolesFromUse } from './capture.utils.ts';
-import { applyStateAction, missingSelectors, waitForFrames } from './state-page-script.ts';
+import {
+  animationWarnings,
+  groupTextStyles,
+  mixedRegionWarnings,
+  rankRegions,
+  scaledWarnings,
+  tokenValueWarnings,
+  withRolesFromUse,
+} from './capture.utils.ts';
+import { animatedElements, applyStateAction, missingSelectors, settleAnimations, waitForFrames } from './state-page-script.ts';
 import { inspectPage } from './page-script.ts';
 
 // Does the state's actions in order. Each selector is checked just before its action, so a later action may point at
@@ -18,11 +26,25 @@ async function enterState(browser: BrowserPort, state: DesignState): Promise<voi
   await browser.evaluate(waitForFrames, null);
 }
 
+// Animations change sizes from moment to moment, so they are stopped before anything is measured (D-045). The end of
+// one can start another (an animationend handler opening a panel with a transition), so stopping repeats until a pass
+// finds nothing new, at most SETTLE_PASSES times. `moving` is true when animations were still starting at the last pass.
+// The counts are of elements with a CSS animation, which stay the same whenever the design is measured.
+async function settle(browser: BrowserPort): Promise<{ elements: number; endless: number; moving: boolean }> {
+  for (let pass = 0; pass < SETTLE_PASSES; pass += 1) {
+    const settled = await browser.evaluate(settleAnimations, null);
+    await browser.evaluate(waitForFrames, null);
+    if (settled.finished + settled.held === 0) return { ...(await browser.evaluate(animatedElements, null)), moving: false };
+  }
+  return { ...(await browser.evaluate(animatedElements, null)), moving: true };
+}
+
 // The fixed capture flow (architecture 5.1): open the design, list region candidates and tokens, pick the screen,
 // measure only the screen. Pictures in the screen are reported as unmeasurable, never guessed (BASE-01).
 export async function captureDesign(browser: BrowserPort, url: string, options: CaptureOptions = {}): Promise<CaptureResult> {
   await browser.goto(url);
   if (options.state) await enterState(browser, options.state);
+  const settled = await settle(browser);
   const overview = await browser.evaluate(inspectPage, { options: PAGE_SCRIPT_OPTIONS, screenSelector: null });
   const ranked = rankRegions(overview.regions);
   const screenSelector = options.screenSelector ?? ranked[0]?.selector;
@@ -42,6 +64,7 @@ export async function captureDesign(browser: BrowserPort, url: string, options: 
     textStyles: groupTextStyles(elements),
     warnings: [
       ...overview.warnings,
+      ...animationWarnings(settled),
       ...mixedRegionWarnings(ranked, screenSelector),
       ...scaledWarnings(elements),
       ...tokenValueWarnings(elements, overview.tokens),

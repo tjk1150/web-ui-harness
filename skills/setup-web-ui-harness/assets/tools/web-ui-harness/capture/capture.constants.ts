@@ -38,3 +38,6 @@ export const TEXT_STYLE_TOKEN_PROPERTIES = ['font-size', 'line-height', 'font-we
 
 // The end of a temporary record file this command writes before replacing a record: <record>.tmp-<pid> (BASE-01).
 export const TEMP_FILE_PATTERN = /^\.tmp-(\d+)$/;
+
+// How many times capture stops new animations before measuring anyway: the end of one can start another (D-045).
+export const SETTLE_PASSES = 5;

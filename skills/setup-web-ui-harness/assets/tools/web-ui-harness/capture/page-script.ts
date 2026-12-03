@@ -43,16 +43,87 @@ export function inspectPage(input: PageInput): PageInspection {
     }
   };
 
-  const styleRules: CSSStyleRule[] = [];
-  function collectRules(rules: CSSRuleList) {
+  // A selector list split at its top-level commas, so ":is(a, b)" and "[title='a, b']" stay whole.
+  function splitSelectors(list: string): string[] {
+    const parts: string[] = [];
+    let depth = 0;
+    let quote = '';
+    let start = 0;
+    for (let index = 0; index < list.length; index += 1) {
+      const char = list[index];
+      if (quote !== '') {
+        if (char === quote && list[index - 1] !== '\\') quote = '';
+      } else if (char === '"' || char === "'") quote = char;
+      else if (char === '(' || char === '[') depth += 1;
+      else if (char === ')' || char === ']') depth -= 1;
+      else if (char === ',' && depth === 0) {
+        parts.push(list.slice(start, index).trim());
+        start = index + 1;
+      }
+    }
+    return [...parts, list.slice(start).trim()].filter((part) => part !== '');
+  }
+
+  // A selector with each nesting "&" outside quotes and attribute brackets replaced, or undefined when it has none.
+  function replaceNesting(selector: string, replacement: string): string | undefined {
+    let out = '';
+    let quote = '';
+    let brackets = 0;
+    let found = false;
+    for (let index = 0; index < selector.length; index += 1) {
+      const char = selector[index];
+      if (quote !== '') {
+        if (char === quote && selector[index - 1] !== '\\') quote = '';
+      } else if (char === '"' || char === "'") quote = char;
+      else if (char === '[') brackets += 1;
+      else if (char === ']') brackets -= 1;
+      else if (char === '&' && brackets === 0) {
+        out += replacement;
+        found = true;
+        continue;
+      }
+      out += char;
+    }
+    return found ? out : undefined;
+  }
+
+  // A nested rule's selector joined with its parent's, as the browser applies it: "&" stands for the parent, and a
+  // selector without "&" is a descendant of the parent (D-046). A top-level rule keeps its selector, where ":scope"
+  // and "&" mean the root, as they do for querySelectorAll.
+  const resolveSelector = (selector: string, parent: string | null) =>
+    parent === null
+      ? selector
+      : splitSelectors(selector)
+          .map((part) => replaceNesting(part, `:is(${parent})`) ?? `:is(${parent}) ${part}`)
+          .join(', ');
+
+  // Whether the browser applies the rules of a media or supports block on this page as it is open (D-046).
+  const conditionHolds = (rule: CSSRule) => {
+    if (rule instanceof CSSMediaRule) return window.matchMedia(rule.media.mediaText).matches;
+    if (rule instanceof CSSSupportsRule) return CSS.supports(rule.conditionText);
+    return true;
+  };
+
+  // Style rules in document order, nested ones with their resolved selector. Declarations that follow nested rules
+  // inside a rule (CSSNestedDeclarations) apply with the enclosing rule's selector. `active` is false under a media or
+  // supports condition the page does not meet: such rules apply to no element, but their tokens are still declared.
+  const styleRules: { selector: string; style: CSSStyleDeclaration; active: boolean }[] = [];
+  function collectRules(rules: CSSRuleList, parent: string | null, active: boolean) {
     for (const rule of [...rules]) {
-      if (rule instanceof CSSStyleRule) styleRules.push(rule);
-      if ('cssRules' in rule && (rule as CSSGroupingRule).cssRules) collectRules((rule as CSSGroupingRule).cssRules);
+      if (rule instanceof CSSStyleRule) {
+        const selector = resolveSelector(rule.selectorText, parent);
+        styleRules.push({ selector, style: rule.style, active });
+        if (rule.cssRules) collectRules(rule.cssRules, selector, active);
+      } else if (parent !== null && rule.constructor.name === 'CSSNestedDeclarations') {
+        styleRules.push({ selector: parent, style: (rule as CSSRule & { style: CSSStyleDeclaration }).style, active });
+      } else if ('cssRules' in rule && (rule as CSSGroupingRule).cssRules) {
+        collectRules((rule as CSSGroupingRule).cssRules, parent, active && conditionHolds(rule));
+      }
     }
   }
   for (const sheet of [...document.styleSheets]) {
     try {
-      collectRules(sheet.cssRules);
+      collectRules(sheet.cssRules, null, true);
     } catch {
       warnings.push(`스타일시트를 읽을 수 없습니다(다른 출처): ${sheet.href ?? '(inline)'}`);
     }
@@ -60,15 +131,21 @@ export function inspectPage(input: PageInput): PageInspection {
 
   // Every custom property declaration, in document order. The one that applies to the root element is the recorded
   // value, so `declared`, `selector` and `resolved` describe the same declaration (BASE-01).
+  // Declarations under a condition the page does not meet are listed but never chosen as the recorded value.
   const tokenDecls = new Map<string, TokenDeclaration[]>();
+  const appliedDecls = new Set<TokenDeclaration>();
   for (const rule of styleRules) {
     for (const [property, value] of declarations(rule.style)) {
-      if (property.startsWith('--')) tokenDecls.set(property, [...(tokenDecls.get(property) ?? []), { selector: rule.selectorText, value }]);
+      if (!property.startsWith('--')) continue;
+      const declaration = { selector: rule.selector, value };
+      tokenDecls.set(property, [...(tokenDecls.get(property) ?? []), declaration]);
+      if (rule.active) appliedDecls.add(declaration);
     }
   }
   const primaryOf = (name: string) => {
     const all = tokenDecls.get(name) ?? [];
-    return all.filter((declaration) => matchesSafely(document.documentElement, declaration.selector)).pop() ?? all[0];
+    const onRoot = all.filter((declaration) => appliedDecls.has(declaration) && matchesSafely(document.documentElement, declaration.selector));
+    return onRoot.pop() ?? all[0];
   };
   const rolePattern = new RegExp(options.rolePattern);
   const rootStyle = getComputedStyle(document.documentElement);
@@ -102,12 +179,9 @@ export function inspectPage(input: PageInput): PageInspection {
 
   // Style rules that read tokens, in document order, with what they read.
   const varRules = styleRules
-    .map((rule) => ({ selector: rule.selectorText, refs: varRefs(rule.style) }))
+    .filter((rule) => rule.active)
+    .map((rule) => ({ selector: rule.selector, refs: varRefs(rule.style) }))
     .filter((rule) => rule.refs.length > 0);
-  // `:scope` and `&` mean the element itself to element.matches but the root to querySelectorAll, so rules with them
-  // are still matched element by element, as they always were.
-  const isAnchored = (selector: string) => selector.includes(':scope') || selector.includes('&');
-  const anchoredRules = varRules.flatMap((rule, index) => (isAnchored(rule.selector) ? [index] : []));
 
   // The rules each element matches, as indexes into varRules. Each rule finds its elements once: matching every rule
   // against every element again for each region candidate took many minutes on a long design file with thousands of
@@ -118,7 +192,6 @@ export function inspectPage(input: PageInput): PageInspection {
     if (ruleHits) return ruleHits;
     const byElement = new Map<Element, number[]>();
     varRules.forEach((rule, index) => {
-      if (isAnchored(rule.selector)) return;
       let matched: NodeListOf<Element>;
       try {
         matched = document.querySelectorAll(rule.selector);
@@ -137,8 +210,7 @@ export function inspectPage(input: PageInput): PageInspection {
 
   // The token references an element gets, in rule order so a later rule wins, then its own style attribute.
   function tokenRefsOf(element: Element): Record<string, string[]> {
-    const anchoredHits = anchoredRules.filter((index) => matchesSafely(element, varRules[index].selector));
-    const hits = [...(ruleHitsByElement().get(element) ?? []), ...anchoredHits].sort((left, right) => left - right);
+    const hits = ruleHitsByElement().get(element) ?? [];
     const refs: Record<string, string[]> = {};
     for (const index of hits) for (const [property, names] of varRules[index].refs) refs[property] = names;
     if (element instanceof HTMLElement || element instanceof SVGElement) {

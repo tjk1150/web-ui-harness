@@ -113,3 +113,15 @@ export function mixedRegionWarnings(regions: readonly Pick<RegionCandidate, 'sel
     `화면 영역 ${screenSelector} 안에 설명 글만 있는 자식과 화면으로 보이는 자식이 섞여 있습니다. 화면만 재려면 --screen 으로 안쪽 후보를 주세요: ${inner.join(', ')}`,
   ];
 }
+
+// The design moved while it was open; the record shows it stopped, ends reached and endless ones at their start (D-045).
+export function animationWarnings(settled: { elements: number; endless: number; moving: boolean }): string[] {
+  return [
+    ...(settled.elements > 0
+      ? [
+          `애니메이션이 걸린 요소가 ${settled.elements}개 있어(숨은 요소 포함) 모든 애니메이션과 전환을 멈추고 쟀습니다. 끝없이 도는 것이 걸린 ${settled.endless}개는 시작 상태로, 나머지는 끝난 상태로 두었습니다`,
+        ]
+      : []),
+    ...(settled.moving ? ['멈춰도 새 애니메이션이 계속 시작되어, 일부 요소는 움직이는 도중에 쟀을 수 있습니다'] : []),
+  ];
+}
