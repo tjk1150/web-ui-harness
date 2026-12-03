@@ -1,10 +1,11 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { chooseBrowser, isEgoAvailable, openBrowser } from '../browser/select.utils.ts';
 import { CAPTURE_DIR } from '../capture/capture.constants.ts';
 import { captureDesign } from '../capture/capture.ts';
+import { staleStateRecords, writeAllOrNothing } from '../capture/capture-files.utils.ts';
 import { captureFileName } from '../capture/capture.utils.ts';
 import type { CaptureResult } from '../capture/capture.types.ts';
 import type { DesignState } from '../config/config.types.ts';
@@ -55,9 +56,10 @@ export async function run(args: string[]): Promise<number> {
     // The page as it loads, then each state of the config, each in its own file (BASE-01).
     const runs: (DesignState | undefined)[] = [undefined, ...states.states];
     process.stdout.write(`브라우저: ${choice.name} (${choice.why})\n`);
+    // Measuring another page on purpose is allowed, so this is a warning and the command still succeeds (D-038).
     if (states.skipped) {
-      process.stdout.write(
-        `설정의 시안 상태 ${states.skipped.count}개는 설정의 시안 주소(${states.skipped.configUrl})에만 씁니다. 이 주소는 기본 상태만 잽니다\n`,
+      process.stderr.write(
+        `경고: 설정의 시안 상태 ${states.skipped.count}개는 설정의 시안 주소(${states.skipped.configUrl})에만 씁니다. 이 주소는 기본 상태만 잽니다\n`,
       );
     }
     // Every run is measured before any file is written, so a failing state leaves no partial set of records.
@@ -66,10 +68,15 @@ export async function run(args: string[]): Promise<number> {
       const result = await captureDesign(browser, url, { screenSelector: parsed.values.screen, state });
       results.push({ result, file: state ? out.replace(/(\.json)?$/, `.${state.name}.json`) : out });
     }
-    for (const { result, file } of results) {
-      mkdirSync(dirname(file), { recursive: true });
-      writeFileSync(file, `${JSON.stringify(result, null, 2)}\n`);
-      process.stdout.write(summary(result, file));
+    writeAllOrNothing(results.map(({ result, file }) => ({ file, text: `${JSON.stringify(result, null, 2)}\n` })));
+    for (const { result, file } of results) process.stdout.write(summary(result, file));
+    // Records of states no longer in the config would let old values pass as evidence (D-039). Only a config for this
+    // url says which states exist, so without one nothing is removed.
+    if (states.matched) {
+      for (const file of staleStateRecords(out, url, states.states.map((state) => state.name))) {
+        rmSync(file);
+        process.stdout.write(`설정에 없는 상태의 옛 기록을 지웠습니다: ${file}\n`);
+      }
     }
     return EXIT_OK;
   } catch (error) {

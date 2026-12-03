@@ -1,4 +1,4 @@
-import { statSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { isAbsolute, join, normalize, sep } from 'node:path';
 
 import type { FormatProblem, JsonObject } from '../core/format.types.ts';
@@ -183,7 +183,7 @@ export function loadConfig(projectRoot: string): HarnessConfig {
   return value as HarnessConfig;
 }
 
-function sameUrl(left: string, right: string): boolean {
+export function sameUrl(left: string, right: string): boolean {
   try {
     return new URL(left).href === new URL(right).href;
   } catch {
@@ -205,22 +205,24 @@ export function designUrlWarning(proposal: unknown, projectRoot: string): string
 
 // The states to capture for a design url (BASE-01): those of ui-harness/config.json when its design url is this one.
 // No config means no states. A config for another page means none either, and `skipped` says how many it has there.
+// `matched` is true only when the config names this url, the one case where its state list is known.
 // A config whose states are malformed is an error.
 export function configStatesFor(
   url: string,
   projectRoot: string,
-): { ok: true; states: DesignState[]; skipped?: { count: number; configUrl: string } } | { ok: false; message: string } {
+): { ok: true; states: DesignState[]; matched: boolean; skipped?: { count: number; configUrl: string } } | { ok: false; message: string } {
   const problems: FormatProblem[] = [];
   const config = readJsonFile(join(projectRoot, CONFIG_PATH), CONFIG_PATH, problems);
   const design = isRecord(config) && isRecord(config.design) ? config.design : undefined;
-  if (!design || !isNonEmptyString(design.url)) return { ok: true, states: [] };
-  if (!sameUrl(design.url, url)) {
-    const count = Array.isArray(design.states) ? design.states.length : 0;
-    return count > 0 ? { ok: true, states: [], skipped: { count, configUrl: design.url } } : { ok: true, states: [] };
-  }
+  if (!design || !isNonEmptyString(design.url)) return { ok: true, states: [], matched: false };
+  // A malformed state list is an error whichever page is measured: the config is wrong either way.
   const stateProblems = checkDesignStates(design);
   if (stateProblems.length > 0) return { ok: false, message: `설정의 시안 상태 목록을 읽을 수 없습니다:\n${stateProblems.map(formatProblem).join('\n')}` };
-  return { ok: true, states: (design.states ?? []) as DesignState[] };
+  const states = (design.states ?? []) as DesignState[];
+  if (sameUrl(design.url, url)) return { ok: true, states, matched: true };
+  return states.length > 0
+    ? { ok: true, states: [], matched: false, skipped: { count: states.length, configUrl: design.url } }
+    : { ok: true, states: [], matched: false };
 }
 
 function evidenceEntries(value: unknown, field: string): { field: string; text: string }[] {
@@ -236,16 +238,24 @@ function evidenceEntries(value: unknown, field: string): { field: string; text: 
 }
 
 // Evidence that names a state (capture@<state>:<selector>) must name one of the config's states, since only those
-// are measured (BASE-01). Without a config there is nothing to compare, so nothing is reported.
+// are measured (BASE-01). Without a config file there is nothing to compare, so nothing is reported. A config file
+// that cannot be read leaves each such evidence unchecked, and that is reported.
 export function evidenceStateProblems(proposal: unknown, file: string, projectRoot: string): FormatProblem[] {
-  const problems: FormatProblem[] = [];
-  const config = readJsonFile(join(projectRoot, CONFIG_PATH), CONFIG_PATH, problems);
-  if (problems.length > 0 || !isRecord(config)) return [];
+  const stateEvidence = evidenceEntries(proposal, '').flatMap(({ field, text }) => {
+    const name = text.match(STATE_EVIDENCE_PATTERN)?.[1];
+    return name === undefined ? [] : [{ field, name }];
+  });
+  const configPath = join(projectRoot, CONFIG_PATH);
+  if (stateEvidence.length === 0 || !existsSync(configPath)) return [];
+  const readProblems: FormatProblem[] = [];
+  const config = readJsonFile(configPath, CONFIG_PATH, readProblems);
+  if (readProblems.length > 0 || !isRecord(config)) {
+    const why = readProblems[0]?.message ?? '객체가 아닙니다';
+    return stateEvidence.map(({ field }) => ({ file, field, message: `${CONFIG_PATH} 를 읽을 수 없어 상태 이름을 견주지 못했습니다: ${why}`, policy: 'BASE-01' }));
+  }
   const design = isRecord(config.design) ? config.design : {};
   const known = new Set((Array.isArray(design.states) ? design.states : []).filter(isRecord).map((state) => state.name));
-  return evidenceEntries(proposal, '').flatMap(({ field, text }) => {
-    const name = text.match(STATE_EVIDENCE_PATTERN)?.[1];
-    if (name === undefined || known.has(name)) return [];
-    return [{ file, field, message: `${CONFIG_PATH} 의 design.states 에 없는 상태입니다: ${name}`, policy: 'BASE-01' }];
-  });
+  return stateEvidence
+    .filter(({ name }) => !known.has(name))
+    .map(({ field, name }) => ({ file, field, message: `${CONFIG_PATH} 의 design.states 에 없는 상태입니다: ${name}`, policy: 'BASE-01' }));
 }

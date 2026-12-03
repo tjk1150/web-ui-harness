@@ -11,8 +11,7 @@ export async function run(args: string[]): Promise<number> {
   const file = args[0] ?? PROPOSED_BASELINE_PATH;
   const problems: FormatProblem[] = [];
   const value = readJsonFile(file, file, problems);
-  if (problems.length === 0) problems.push(...validateBaseline(value, file));
-  if (problems.length === 0) problems.push(...evidenceStateProblems(value, file, process.cwd()));
+  if (problems.length === 0) problems.push(...validateBaseline(value, file), ...evidenceStateProblems(value, file, process.cwd()));
   const warning = designUrlWarning(value, process.cwd());
   if (warning) process.stderr.write(`경고: ${warning}\n`);
   if (problems.length > 0) {
