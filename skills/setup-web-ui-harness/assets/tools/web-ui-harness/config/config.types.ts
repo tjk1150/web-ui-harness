@@ -10,9 +10,22 @@ export interface ScreenEntry {
   widths: number[];
 }
 
+// One thing to do on the design page before measuring a state: press an element, add a class, or set an attribute.
+// Arbitrary scripts are not accepted (BASE-01).
+export type StateAction =
+  | { click: string }
+  | { addClass: string; class: string }
+  | { setAttribute: string; name: string; value: string };
+
+// A hidden screen (an open menu, a dialog) measured on its own after its actions (BASE-01).
+export interface DesignState {
+  name: string;
+  actions: StateAction[];
+}
+
 export interface HarnessConfig {
-  // The design to measure (BASE-01).
-  design: { url: string };
+  // The design to measure (BASE-01), and the states measured apart from the default one.
+  design: { url: string; states?: DesignState[] };
   // Screens the render check opens.
   screens: ScreenEntry[];
   // The specimen page the behavior tests open, kept apart from the app screens.

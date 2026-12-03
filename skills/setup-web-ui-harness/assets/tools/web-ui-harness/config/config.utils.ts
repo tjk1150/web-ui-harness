@@ -5,6 +5,7 @@ import type { FormatProblem, JsonObject } from '../core/format.types.ts';
 import {
   checkKnownKeys,
   FormatError,
+  formatProblem,
   isNonEmptyString,
   isRecord,
   joinField,
@@ -13,8 +14,8 @@ import {
   requireRecord,
   requireString,
 } from '../core/format.utils.ts';
-import { ALLOWED_URL_PROTOCOLS, CONFIG_KEYS, CONFIG_PATH, LAYER_NAMES } from './config.constants.ts';
-import type { HarnessConfig } from './config.types.ts';
+import { ALLOWED_URL_PROTOCOLS, CONFIG_KEYS, CONFIG_PATH, LAYER_NAMES, STATE_ACTION_FIELDS, STATE_NAME_PATTERN } from './config.constants.ts';
+import type { DesignState, HarnessConfig } from './config.types.ts';
 
 function checkUrl(value: string | undefined, file: string, field: string, problems: FormatProblem[]): void {
   if (value === undefined) return;
@@ -30,11 +31,56 @@ function checkUrl(value: string | undefined, file: string, field: string, proble
   }
 }
 
-function checkUrlHolder(config: JsonObject, key: string, file: string, problems: FormatProblem[]): void {
+function checkUrlHolder(config: JsonObject, key: string, file: string, problems: FormatProblem[], extraKeys: string[] = []): JsonObject | undefined {
   const holder = requireRecord(config, key, { file, field: '' }, problems);
-  if (!holder) return;
-  checkKnownKeys(holder, ['url'], { file, field: key }, problems);
+  if (!holder) return undefined;
+  checkKnownKeys(holder, ['url', ...extraKeys], { file, field: key }, problems);
   checkUrl(requireString(holder, 'url', { file, field: key }, problems), file, `${key}.url`, problems);
+  return holder;
+}
+
+function checkStateAction(action: unknown, field: string, file: string, problems: FormatProblem[]): void {
+  const kinds = Object.keys(STATE_ACTION_FIELDS) as (keyof typeof STATE_ACTION_FIELDS)[];
+  const kind = isRecord(action) ? kinds.find((name) => name in action) : undefined;
+  if (!isRecord(action) || kind === undefined) {
+    problems.push({ file, field, message: `${kinds.join(', ')} 가운데 한 동작이어야 합니다`, policy: 'BASE-01' });
+    return;
+  }
+  checkKnownKeys(action, STATE_ACTION_FIELDS[kind], { file, field }, problems);
+  for (const name of STATE_ACTION_FIELDS[kind]) {
+    const value = action[name];
+    const valid = name === 'value' ? typeof value === 'string' : isNonEmptyString(value);
+    if (!valid) problems.push({ file, field: joinField(field, name), message: name === 'value' ? '글자여야 합니다' : '빈 글자일 수 없습니다', policy: 'BASE-01' });
+  }
+}
+
+// design.states (BASE-01): each state has a file-safe name, unique in the list, and at least one action.
+export function checkDesignStates(design: JsonObject, file: string = CONFIG_PATH): FormatProblem[] {
+  const problems: FormatProblem[] = [];
+  if (design.states === undefined) return problems;
+  if (!Array.isArray(design.states)) return [{ file, field: 'design.states', message: '상태의 배열이어야 합니다', policy: 'BASE-01' }];
+  const names = new Set<string>();
+  design.states.forEach((state, index) => {
+    const field = joinField('design.states', index);
+    if (!isRecord(state)) {
+      problems.push({ file, field, message: '객체여야 합니다', policy: 'BASE-01' });
+      return;
+    }
+    checkKnownKeys(state, ['name', 'actions'], { file, field }, problems);
+    const name = state.name;
+    if (!isNonEmptyString(name) || !STATE_NAME_PATTERN.test(name)) {
+      problems.push({ file, field: joinField(field, 'name'), message: '글자, 숫자, -, _ 로만 된 이름이어야 합니다', policy: 'BASE-01' });
+    } else if (names.has(name)) {
+      problems.push({ file, field: joinField(field, 'name'), message: `이미 있는 상태 이름입니다: ${name}`, policy: 'BASE-01' });
+    } else names.add(name);
+    const actions = state.actions;
+    if (!Array.isArray(actions) || actions.length === 0) {
+      problems.push({ file, field: joinField(field, 'actions'), message: '동작이 하나 이상 있어야 합니다', policy: 'BASE-01' });
+      return;
+    }
+    actions.forEach((action, actionIndex) => checkStateAction(action, joinField(joinField(field, 'actions'), actionIndex), file, problems));
+  });
+  return problems;
 }
 
 function checkScreens(config: JsonObject, file: string, problems: FormatProblem[]): void {
@@ -89,7 +135,8 @@ export function checkConfigShape(value: unknown, file: string = CONFIG_PATH): Fo
     return problems;
   }
   checkKnownKeys(value, CONFIG_KEYS, { file, field: '' }, problems);
-  checkUrlHolder(value, 'design', file, problems);
+  const design = checkUrlHolder(value, 'design', file, problems, ['states']);
+  if (design) problems.push(...checkDesignStates(design, file));
   checkScreens(value, file, problems);
   checkUrlHolder(value, 'specimen', file, problems);
   checkLayers(value, file, problems);
@@ -153,4 +200,16 @@ export function designUrlWarning(proposal: unknown, projectRoot: string): string
   const proposalUrl = isRecord(proposal) && isRecord(proposal.design) ? proposal.design.url : undefined;
   if (!isNonEmptyString(configUrl) || !isNonEmptyString(proposalUrl) || sameUrl(configUrl, proposalUrl)) return undefined;
   return `제안의 design.url(${proposalUrl}) 이 ${CONFIG_PATH} 의 design.url(${configUrl}) 과 다릅니다. 설정의 시안에서 잰 값인지 확인하세요(BASE-01)`;
+}
+
+// The states to capture for a design url (BASE-01): those of ui-harness/config.json when its design url is this one.
+// No config, or a config for another page, means no states. A config whose states are malformed is an error.
+export function configStatesFor(url: string, projectRoot: string): { ok: true; states: DesignState[] } | { ok: false; message: string } {
+  const problems: FormatProblem[] = [];
+  const config = readJsonFile(join(projectRoot, CONFIG_PATH), CONFIG_PATH, problems);
+  const design = isRecord(config) && isRecord(config.design) ? config.design : undefined;
+  if (!design || !isNonEmptyString(design.url) || !sameUrl(design.url, url)) return { ok: true, states: [] };
+  const stateProblems = checkDesignStates(design);
+  if (stateProblems.length > 0) return { ok: false, message: `설정의 시안 상태 목록을 읽을 수 없습니다:\n${stateProblems.map(formatProblem).join('\n')}` };
+  return { ok: true, states: (design.states ?? []) as DesignState[] };
 }

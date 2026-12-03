@@ -1,4 +1,5 @@
 import type { BrowserName } from '../browser/browser.types.ts';
+import type { DesignState } from '../config/config.types.ts';
 
 // One top-level block of the design page, with the facts used to tell the screen from the explanation (BASE-01).
 export interface RegionCandidate {
@@ -73,6 +74,8 @@ export interface TokenRecord {
 
 export interface CaptureResult {
   url: string;
+  // The config state measured, or null for the page as it loads (BASE-01).
+  state: string | null;
   regions: RegionCandidate[];
   screen: { selector: string; source: 'argument' | 'candidate' };
   // "unmeasurable": the screen has no text the browser lays out, only pictures.
@@ -134,4 +137,6 @@ export interface PageInput {
 
 export interface CaptureOptions {
   screenSelector?: string;
+  // Actions to do after the page loads and before measuring, so a hidden screen is shown (BASE-01).
+  state?: DesignState;
 }

@@ -1,4 +1,4 @@
-import { TEXT_STYLE_TOKEN_PROPERTIES } from './capture.constants.ts';
+import { ROLE_SIZE_PREFIXES, ROLE_TOKEN_PROPERTIES, TEXT_STYLE_TOKEN_PROPERTIES } from './capture.constants.ts';
 import type { MeasuredElement, RegionCandidate, TextStyleGroup, TokenRecord } from './capture.types.ts';
 
 type Ranked = Pick<RegionCandidate, 'selector' | 'evidence'>;
@@ -18,6 +18,31 @@ export function rankRegions<Region extends Ranked>(regions: readonly Region[]): 
 export function captureFileName(url: string): string {
   const last = new URL(url).pathname.split('/').filter(Boolean).pop() ?? 'design';
   return `${last.replace(/\.[^.]+$/, '') || 'design'}.json`;
+}
+
+// The role a size token's name proposes: "--fs-heading" gives "heading", "--size-15" gives nothing (BASE-01, D-036).
+export function roleNameFromUse(tokenName: string): string | null {
+  let rest = tokenName.replace(/^--/, '');
+  let stripped = true;
+  while (stripped) {
+    stripped = false;
+    for (const prefix of ROLE_SIZE_PREFIXES) {
+      if (rest === prefix) return null;
+      if (rest.startsWith(`${prefix}-`)) {
+        rest = rest.slice(prefix.length + 1);
+        stripped = true;
+        break;
+      }
+    }
+  }
+  return rest === '' || /^[\d._-]+$/.test(rest) ? null : rest;
+}
+
+// Tokens the screen's font-size or font declarations read become role candidates too, when their name did not already
+// propose one (BASE-01, D-036). Tokens read only outside the screen keep no candidate.
+export function withRolesFromUse(tokens: readonly TokenRecord[], elements: readonly MeasuredElement[]): TokenRecord[] {
+  const used = new Set(elements.flatMap((element) => ROLE_TOKEN_PROPERTIES.flatMap((property) => element.tokenRefs[property] ?? [])));
+  return tokens.map((token) => (token.roleCandidate !== null || !used.has(token.name) ? token : { ...token, roleCandidate: roleNameFromUse(token.name) }));
 }
 
 // Texts grouped by font size, line height and weight, largest font first, so the AI and the person can see how many

@@ -26,6 +26,7 @@ node tools/web-ui-harness/cli/index.mjs <명령> [인자]
    ```
 
    - 브라우저는 `--browser ego|playwright` 로 고른다. 고르지 않으면 엔진이 정한다.
+   - `ui-harness/config.json` 의 `design.states` 에 상태가 있고 주소가 설정과 같으면, 기본 상태와 상태마다 기록이 따로 생긴다(`<시안 이름>.<상태>.json`). 상태는 사람만 설정에 적는다.
    - 화면 영역 선택자를 이미 알면 `--screen <선택자>` 로 준다. 주지 않으면 엔진이 후보 1순위를 고르고, 출력에 "승인 필요"로 적는다.
    - 기록은 `ui-harness/capture/<시안 이름>.json` 에 쓰인다. 기계가 만든 파일이라 고치지 않는다.
 3. 출력의 마지막 줄들을 읽는다.
@@ -73,8 +74,8 @@ node tools/web-ui-harness/cli/index.mjs <명령> [인자]
 | `exceptions` | 시안 값이 관계식과 어긋날 때 시안 값을 지키는 까닭 | 잰 값 위치 |
 
 - 값은 잰 기록의 값을 그대로 옮긴다. 짐작한 값을 넣지 않는다. 잴 수 없는 값은 비워 두지 말고 사람에게 묻는다.
-- 역할 이름은 `capture` 가 토큰에서 낸 후보(`roleCandidate`, 예: `--text-title` 의 `title`)를 먼저 쓴다. 후보가 없으면 역할의 쓰임을 보고 일반 이름을 짓고 `evidence` 에 이유를 적는다.
-- 모든 항목에 `evidence` 를 단다(BASE-02). 잰 값은 `capture:<선택자>` 꼴, 정답지 항목은 `ariakit:button/relations.json#<번호>` 꼴로 쓴다.
+- 역할 이름은 `capture` 가 토큰에서 낸 후보(`roleCandidate`, 예: `--text-title` 의 `title`, 화면 글자가 읽는 `--fs-heading` 의 `heading`)를 먼저 쓴다. 후보가 없으면 역할의 쓰임을 보고 일반 이름을 짓고 `evidence` 에 이유를 적는다.
+- 모든 항목에 `evidence` 를 단다(BASE-02). 잰 값은 `capture:<선택자>` 꼴(상태의 기록에서 잰 값은 `capture@<상태>:<선택자>` 꼴), 정답지 항목은 `ariakit:button/relations.json#<번호>` 꼴로 쓴다.
 
 ## 의도와 이유의 근거 밝히기
 

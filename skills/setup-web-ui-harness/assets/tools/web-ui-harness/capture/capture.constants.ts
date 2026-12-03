@@ -25,5 +25,10 @@ export const PAGE_SCRIPT_OPTIONS: PageScriptOptions = {
   sizeTolerancePx: 0.5,
 };
 
+// BASE-01 (D-036): a token that a screen element's font-size or font reads proposes a role named after what is left
+// once these size prefixes are taken off the front. Longer prefixes come first so "font-size" wins over "font".
+export const ROLE_SIZE_PREFIXES = ['font-size', 'typography', 'text', 'font', 'type', 'size', 'fs'];
+export const ROLE_TOKEN_PROPERTIES = ['font-size', 'font'];
+
 // Text style properties whose tokens a text style group lists.
 export const TEXT_STYLE_TOKEN_PROPERTIES = ['font-size', 'line-height', 'font-weight', 'font'];

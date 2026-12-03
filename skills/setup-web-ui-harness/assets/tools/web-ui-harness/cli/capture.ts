@@ -6,6 +6,9 @@ import { chooseBrowser, isEgoAvailable, openBrowser } from '../browser/select.ut
 import { CAPTURE_DIR } from '../capture/capture.constants.ts';
 import { captureDesign } from '../capture/capture.ts';
 import { captureFileName } from '../capture/capture.utils.ts';
+import type { CaptureResult } from '../capture/capture.types.ts';
+import type { DesignState } from '../config/config.types.ts';
+import { configStatesFor } from '../config/config.utils.ts';
 import { EXIT_FAILED, EXIT_OK, EXIT_USAGE, USAGE_CAPTURE } from './cli.constants.ts';
 
 const USAGE = `${USAGE_CAPTURE}\n`;
@@ -35,6 +38,11 @@ export async function run(args: string[]): Promise<number> {
     process.stderr.write(`${(error as Error).message}\n${USAGE}`);
     return EXIT_USAGE;
   }
+  const states = configStatesFor(url, process.cwd());
+  if (!states.ok) {
+    process.stderr.write(`${states.message}\n`);
+    return EXIT_FAILED;
+  }
   let browser;
   try {
     browser = await openBrowser(choice.name);
@@ -43,22 +51,17 @@ export async function run(args: string[]): Promise<number> {
     return EXIT_FAILED;
   }
   try {
-    const result = await captureDesign(browser, url, { screenSelector: parsed.values.screen });
     const out = parsed.values.out ?? join(CAPTURE_DIR, captureFileName(url));
-    mkdirSync(dirname(out), { recursive: true });
-    writeFileSync(out, `${JSON.stringify(result, null, 2)}\n`);
-    process.stdout.write(
-      [
-        `브라우저: ${choice.name} (${choice.why})`,
-        `화면 영역: ${result.screen.selector} (${result.screen.source === 'argument' ? '명령 인자' : '후보 1순위, 승인 필요'})`,
-        `잰 요소 ${result.elements.length}개, 잴 수 없음 ${result.unmeasurable.length}개, 토큰 ${result.tokens.length}개`,
-        `버튼 후보 ${result.elements.filter((element) => element.buttonSignals.length > 0).length}개, 글자 조합 ${result.textStyles.length}가지`,
-        result.status === 'unmeasurable' ? '화면이 그림뿐이라 값을 잴 수 없습니다(BASE-01)' : '',
-        ...result.warnings.map((warning) => `경고: ${warning}`),
-        `기록: ${out}`,
-        '',
-      ].filter((line, index, lines) => line !== '' || index === lines.length - 1).join('\n'),
-    );
+    // The page as it loads, then each state of the config, each in its own file (BASE-01).
+    const runs: (DesignState | undefined)[] = [undefined, ...states.states];
+    process.stdout.write(`브라우저: ${choice.name} (${choice.why})\n`);
+    for (const state of runs) {
+      const result = await captureDesign(browser, url, { screenSelector: parsed.values.screen, state });
+      const file = state ? out.replace(/(\.json)?$/, `.${state.name}.json`) : out;
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, `${JSON.stringify(result, null, 2)}\n`);
+      process.stdout.write(summary(result, file));
+    }
     return EXIT_OK;
   } catch (error) {
     process.stderr.write(`${(error as Error).message}\n`);
@@ -66,4 +69,17 @@ export async function run(args: string[]): Promise<number> {
   } finally {
     await browser.close();
   }
+}
+
+function summary(result: CaptureResult, file: string): string {
+  return [
+    `상태: ${result.state ?? '기본'}`,
+    `화면 영역: ${result.screen.selector} (${result.screen.source === 'argument' ? '명령 인자' : '후보 1순위, 승인 필요'})`,
+    `잰 요소 ${result.elements.length}개, 잴 수 없음 ${result.unmeasurable.length}개, 토큰 ${result.tokens.length}개`,
+    `버튼 후보 ${result.elements.filter((element) => element.buttonSignals.length > 0).length}개, 글자 조합 ${result.textStyles.length}가지`,
+    result.status === 'unmeasurable' ? '화면이 그림뿐이라 값을 잴 수 없습니다(BASE-01)' : '',
+    ...result.warnings.map((warning) => `경고: ${warning}`),
+    `기록: ${file}`,
+    '',
+  ].filter((line, index, lines) => line !== '' || index === lines.length - 1).join('\n');
 }
