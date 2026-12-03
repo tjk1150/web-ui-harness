@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>배율이 걸린 화면</title>
+    <style>
+      body { margin: 0; font-family: sans-serif; }
+      .text { margin: 0; font-size: 15px; line-height: normal; }
+      .btn { box-sizing: border-box; height: 40px; padding: 10px 16px; border: 0; font-size: 15px; line-height: 20px; }
+      .scaled { transform: scale(0.5); transform-origin: 0 0; }
+      .zoomed { zoom: 0.5; }
+    </style>
+  </head>
+  <body>
+    <main id="screen">
+      <p class="text" id="plain-text" data-uih-role="body">본문</p>
+      <button class="btn" id="plain-btn" type="button" data-uih-part="button" data-uih-size="md" data-uih-variant="primary">저장</button>
+      <div class="scaled">
+        <p class="text" id="scaled-text" data-uih-role="body">본문</p>
+        <button class="btn" id="scaled-btn" type="button" data-uih-part="button" data-uih-size="md" data-uih-variant="primary">저장</button>
+      </div>
+      <div class="zoomed">
+        <p class="text" id="zoomed-text" data-uih-role="body">본문</p>
+        <button class="btn" id="zoomed-btn" type="button" data-uih-part="button" data-uih-size="md" data-uih-variant="primary">저장</button>
+      </div>
+    </main>
+  </body>
+</html>
