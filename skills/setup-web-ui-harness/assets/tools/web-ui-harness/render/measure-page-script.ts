@@ -34,16 +34,26 @@ export async function measureScreenInPage(input: MeasureInput): Promise<ScreenMe
       return `${cssPath(parent)} > ${tagOf(element)}:nth-of-type(${sameTag.indexOf(element) + 1})`;
     }
 
+    const verticalSpacing = (computed: CSSStyleDeclaration) =>
+      ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth'].reduce(
+        (sum, property) => sum + parseFloat(computed[property as 'paddingTop'] || '0'),
+        0,
+      );
+
+    // The border-box height in the same CSS px as the computed style. getBoundingClientRect gives the painted height,
+    // which transform and zoom shrink or grow while padding and font size stay as declared (CHECK-02, CHECK-06).
+    function layoutHeight(element: Element, computed: CSSStyleDeclaration): number {
+      // The screen lives in the iframe, so its elements are instances of the frame's HTMLElement.
+      if (!(element instanceof (view as Window & typeof globalThis).HTMLElement)) return element.getBoundingClientRect().height;
+      if (!computed.height.endsWith('px')) return (element as HTMLElement).offsetHeight;
+      return parseFloat(computed.height) + (computed.boxSizing === 'border-box' ? 0 : verticalSpacing(computed));
+    }
+
     // A "normal" line height has no number, so one line of content is measured instead.
     function lineHeightOf(element: Element, computed: CSSStyleDeclaration): number {
       const declared = parseFloat(computed.lineHeight);
       if (Number.isFinite(declared)) return px(computed.lineHeight);
-      const box = element.getBoundingClientRect();
-      const spacing = ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth'].reduce(
-        (sum, property) => sum + parseFloat(computed[property as 'paddingTop'] || '0'),
-        0,
-      );
-      return Math.round((box.height - spacing) * 1000) / 1000;
+      return Math.round((layoutHeight(element, computed) - verticalSpacing(computed)) * 1000) / 1000;
     }
 
     const roleOf = (element: Element) => element.closest(`[${input.roleAttribute}]`)?.getAttribute(input.roleAttribute) ?? null;
@@ -78,7 +88,7 @@ export async function measureScreenInPage(input: MeasureInput): Promise<ScreenMe
           size: element.getAttribute(input.sizeAttribute),
           variant: element.getAttribute(input.variantAttribute),
           role: roleOf(element),
-          height: Math.round(element.getBoundingClientRect().height * 1000) / 1000,
+          height: Math.round(layoutHeight(element, computed) * 1000) / 1000,
           paddingTop: px(computed.paddingTop),
           paddingBottom: px(computed.paddingBottom),
           paddingLeft: px(computed.paddingLeft),
