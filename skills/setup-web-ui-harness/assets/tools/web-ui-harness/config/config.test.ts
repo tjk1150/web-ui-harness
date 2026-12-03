@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { FormatError } from '../core/format.utils.ts';
-import { checkConfigShape, loadConfig } from './config.utils.ts';
+import { checkConfigShape, configStatesFor, loadConfig } from './config.utils.ts';
 
 const templatePath = fileURLToPath(new URL('../../../ui-harness/config.json', import.meta.url));
 
@@ -142,6 +142,27 @@ describe('설정의 시안 상태 목록(BASE-01)', () => {
   test('파일 이름에 쓸 수 없는 이름과 같은 이름은 오류다', () => {
     assert.deepEqual(fields([{ name: 'a/b', actions: [{ click: 'x' }] }]), ['design.states[0].name']);
     assert.deepEqual(fields([{ name: 'a', actions: [{ click: 'x' }] }, { name: 'a', actions: [{ click: 'y' }] }]), ['design.states[1].name']);
+  });
+
+  test('재기 전에 기다릴 시간은 0 이상의 정수 밀리초다(D-048)', () => {
+    const withWait = (waitMs: unknown) => ({ ...validConfig(), design: { url: 'http://localhost:4173/design.html', waitMs } });
+    assert.deepEqual(checkConfigShape(withWait(0)), []);
+    assert.deepEqual(checkConfigShape(withWait(1500)), []);
+    for (const wrong of [-1, 1.5, '500', null]) {
+      assert.deepEqual(checkConfigShape(withWait(wrong)).map((problem) => problem.field), ['design.waitMs'], String(wrong));
+    }
+  });
+
+  test('설정의 시안 주소를 잴 때만 설정의 기다릴 시간을 쓴다(D-048)', () => {
+    const root = mkdtempSync(join(tmpdir(), 'uih-config-'));
+    mkdirSync(join(root, 'ui-harness'));
+    writeFileSync(join(root, 'ui-harness/config.json'), JSON.stringify({ design: { url: 'http://localhost:4173/design.html', waitMs: 800 } }));
+    const same = configStatesFor('http://localhost:4173/design.html', root);
+    assert.ok(same.ok);
+    assert.equal(same.waitMs, 800);
+    const other = configStatesFor('http://localhost:4173/other.html', root);
+    assert.ok(other.ok);
+    assert.equal(other.waitMs, 0);
   });
 
   test('동작이 없거나 모르는 동작, 빠진 칸은 오류다', () => {

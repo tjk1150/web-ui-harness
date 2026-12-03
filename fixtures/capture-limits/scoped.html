@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>범위 규칙 시안</title>
+    <style>
+      :root {
+        --tone-main: #222222;
+        --tone-line: #888888;
+        --tone-mark: #444444;
+        --size-body: 14px;
+      }
+      body {
+        margin: 0;
+        font-family: sans-serif;
+      }
+      /* Labels inside a card read the main tone, except those inside the card's slot. */
+      @scope (.card) to (.slot) {
+        .label {
+          color: var(--tone-main);
+        }
+        :scope {
+          border-color: var(--tone-mark);
+        }
+        & .note {
+          font-size: var(--size-body);
+        }
+      }
+      .wrap {
+        container-type: inline-size;
+      }
+      /* A container condition is met or not per element, so it cannot be judged for the page. */
+      @container (min-width: 1px) {
+        .boxed {
+          color: var(--tone-line);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main id="screen">
+      <section id="card" class="card">
+        <span id="in-label" class="label">안쪽 이름</span>
+        <p id="in-note" class="note">안쪽 설명</p>
+        <div id="slot" class="slot"><span id="slot-label" class="label">끝 안쪽 이름</span></div>
+      </section>
+      <span id="out-label" class="label">바깥 이름</span>
+      <div id="own">
+        <style>
+          /* Without a start selector the scope is the parent of this style element. */
+          @scope {
+            .label {
+              outline-color: var(--tone-line);
+            }
+          }
+        </style>
+        <span id="own-label" class="label">제 범위 이름</span>
+      </div>
+      <div class="wrap"><span id="boxed" class="boxed">상자 안 글</span></div>
+    </main>
+  </body>
+</html>

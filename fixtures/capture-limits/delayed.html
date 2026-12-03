@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>늦게 움직이는 시안</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: sans-serif;
+      }
+      .late {
+        display: block;
+        width: 10px;
+        height: 4px;
+        background: #555555;
+      }
+      .late.grown {
+        animation: widen 2s linear forwards;
+      }
+      @keyframes widen {
+        from {
+          width: 10px;
+        }
+        to {
+          width: 200px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main id="screen">
+      <p>늦게 자라는 막대</p>
+      <span id="late" class="late"></span>
+    </main>
+    <script>
+      // A script timer starts the animation well after the page has loaded.
+      setTimeout(() => document.getElementById('late').classList.add('grown'), 2000);
+    </script>
+  </body>
+</html>

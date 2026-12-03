@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 import { openBrowser } from '../browser/select.utils.ts';
 import { serveFolder, type StaticServer } from '../browser/static-server.utils.ts';
-import type { CaptureResult, MeasuredElement } from './capture.types.ts';
+import type { CaptureOptions, CaptureResult, MeasuredElement } from './capture.types.ts';
 import { captureDesign } from './capture.ts';
 
 // Synthetic designs that reproduce the limits found when a real design was measured (wave 7). Each page holds one case.
@@ -25,14 +25,15 @@ function byId(result: CaptureResult, id: string): MeasuredElement {
 
 describe('시안 재기의 한계 고침(BASE-01)', { skip: fixtureSkip }, () => {
   let server: StaticServer;
-  const capture = async (page: string, screenSelector?: string): Promise<CaptureResult> => {
+  const captureWith = async (page: string, options: CaptureOptions): Promise<CaptureResult> => {
     const browser = await openBrowser('playwright');
     try {
-      return await captureDesign(browser, `${server.url}/${page}`, { screenSelector });
+      return await captureDesign(browser, `${server.url}/${page}`, options);
     } finally {
       await browser.close();
     }
   };
+  const capture = (page: string, screenSelector?: string) => captureWith(page, { screenSelector });
   before(async () => {
     server = await serveFolder(fixtureRoot);
   });
@@ -226,6 +227,66 @@ describe('시안 재기의 한계 고침(BASE-01)', { skip: fixtureSkip }, () =>
     assert.ok(result.elements.every((element) => element.tokenRefs['outline-color'] === undefined));
   });
 
+  test('@scope 안의 규칙은 시작 선택자 안의 자손에만, 끝 선택자 안은 빼고 적는다(D-047)', async () => {
+    const result = await capture('scoped.html', '#screen');
+    assert.deepEqual(byId(result, 'in-label').tokenRefs, { color: ['--tone-main'] });
+    assert.deepEqual(byId(result, 'slot-label').tokenRefs, {});
+    assert.deepEqual(byId(result, 'out-label').tokenRefs, {});
+    assert.deepEqual(byId(result, 'card').tokenRefs, { 'border-color': ['--tone-mark'] });
+    assert.deepEqual(byId(result, 'in-note').tokenRefs, { 'font-size': ['--size-body'] });
+    // A scope without a start selector is the parent of its style element.
+    assert.deepEqual(byId(result, 'own-label').tokenRefs, { 'outline-color': ['--tone-line'] });
+  });
+
+  test('@container 안의 규칙은 적용된다고 보고 토큰 쓰임을 적고, 그런 규칙이 있다고 경고한다(D-047)', async () => {
+    const result = await capture('scoped.html', '#screen');
+    assert.deepEqual(byId(result, 'boxed').tokenRefs, { color: ['--tone-line'] });
+    assert.ok(result.warnings.some((warning) => /@container 안의 규칙 1개/.test(warning)), result.warnings.join('\n'));
+    const plain = await capture('nested.html', '#screen');
+    assert.ok(plain.warnings.every((warning) => !warning.includes('@container')), plain.warnings.join('\n'));
+  });
+
+  test('상호작용 상태 규칙의 토큰 쓰임은 상태별로 따로 적고 기본 쓰임에는 넣지 않는다(D-049)', async () => {
+    const result = await capture('interactive.html', '#screen');
+    const button = byId(result, 'btn');
+    assert.deepEqual(button.tokenRefs, { color: ['--tone-main'], 'border-color': ['--tone-rest'] });
+    assert.deepEqual(button.stateTokenRefs, {
+      hover: { color: ['--tone-hover'] },
+      'focus-visible': { 'outline-color': ['--tone-focus'] },
+      focus: { 'text-decoration-color': ['--tone-focus'] },
+      'active+hover': { 'background-color': ['--tone-press'] },
+    });
+    assert.equal(button.tokenValues['--tone-press'], '#999999');
+    // A parent's state reaches the nested rule's subject; :focus-within is not one of the four states.
+    const rowIcon = byId(result, 'row-icon');
+    assert.deepEqual(rowIcon.tokenRefs, {});
+    assert.deepEqual(rowIcon.stateTokenRefs, { hover: { fill: ['--tone-hover'] } });
+    assert.equal(byId(result, 'row').stateTokenRefs, undefined);
+    assert.equal(byId(result, 'icon').stateTokenRefs, undefined);
+    // The other branch of the list holds no state, so it stays a default use.
+    assert.deepEqual(byId(result, 'either-mark').tokenRefs, { color: ['--tone-rest'] });
+    // An escaped colon belongs to the class name.
+    assert.deepEqual(byId(result, 'esc').tokenRefs, { 'background-color': ['--tone-press'] });
+    assert.equal(byId(result, 'esc').stateTokenRefs, undefined);
+    // A state on the scope's start still leaves out what is inside the scope's end.
+    assert.deepEqual(byId(result, 'out-slot').stateTokenRefs, { hover: { fill: ['--tone-hover'] } });
+    assert.equal(byId(result, 'in-slot').stateTokenRefs, undefined);
+  });
+
+  test('상태 동작으로 눌러 포커스와 포인터가 남아도 상태 규칙을 기본 쓰임에 넣지 않는다(D-049)', async () => {
+    const result = await captureWith('interactive.html', { screenSelector: '#screen', state: { name: 'pressed', actions: [{ click: '#btn' }] } });
+    // The default state has no pointer or focus, so ":not(:hover)" still counts as met.
+    assert.deepEqual(byId(result, 'btn').tokenRefs, { color: ['--tone-main'], 'border-color': ['--tone-rest'] });
+  });
+
+  test('설정의 기다릴 시간만큼 기다린 뒤 애니메이션을 멈춰 잰다(D-048)', async () => {
+    const waited = await captureWith('delayed.html', { screenSelector: '#screen', waitMs: 2300 });
+    assert.deepEqual(byId(waited, 'late').box, { width: 200, height: 4 });
+    // Without the wait the timer has not started the animation yet.
+    const unwaited = await capture('delayed.html', '#screen');
+    assert.deepEqual(byId(unwaited, 'late').box, { width: 10, height: 4 });
+  });
+
   // The static server runs in this process, so the command must run without blocking it.
   test('capture 명령은 상태 하나라도 실패하면 아무 기록도 쓰지 않는다', async () => {
     const root = mkdtempSync(join(tmpdir(), 'uih-states-'));
@@ -339,6 +400,16 @@ describe('시안 재기의 한계 고침(BASE-01)', { skip: fixtureSkip }, () =>
     const result = await runCapture(root, url);
     assert.deepEqual(readdirSync(captureDir).sort(), ['states.json', 'states.menu-open.json']);
     assert.match(result.stdout, /임시 파일.*states\.menu-open\.json\.tmp-999999999/);
+  });
+
+  test('capture 명령은 설정의 시안 주소면 설정의 기다릴 시간을 쓴다(D-048)', async () => {
+    const url = `${server.url}/delayed.html`;
+    const root = mkdtempSync(join(tmpdir(), 'uih-wait-'));
+    mkdirSync(join(root, 'ui-harness'));
+    writeFileSync(join(root, 'ui-harness/config.json'), JSON.stringify({ design: { url, waitMs: 2300 } }));
+    await promisify(execFile)(process.execPath, [entry, 'capture', url, '--screen', '#screen', '--browser', 'playwright'], { cwd: root, encoding: 'utf8' });
+    const record = JSON.parse(readFileSync(join(root, 'ui-harness/capture/delayed.json'), 'utf8')) as CaptureResult;
+    assert.deepEqual(byId(record, 'late').box, { width: 200, height: 4 });
   });
 
   test('capture 명령은 설정의 시안 주소면 기본 상태와 설정의 상태마다 따로 기록한다', async () => {

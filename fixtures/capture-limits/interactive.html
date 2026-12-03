@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>상호작용 상태 시안</title>
+    <style>
+      :root {
+        --tone-main: #222222;
+        --tone-hover: #555555;
+        --tone-focus: #777777;
+        --tone-press: #999999;
+        --tone-rest: #aaaaaa;
+      }
+      body {
+        margin: 0;
+        font-family: sans-serif;
+      }
+      .b {
+        color: var(--tone-main);
+      }
+      .b:hover {
+        color: var(--tone-hover);
+      }
+      .b:focus-visible {
+        outline-color: var(--tone-focus);
+      }
+      .b:focus {
+        text-decoration-color: var(--tone-focus);
+      }
+      .b:hover:active {
+        background-color: var(--tone-press);
+      }
+      /* The default state meets this one, so it stays a default use. */
+      .b:not(:hover) {
+        border-color: var(--tone-rest);
+      }
+      /* Not one of the four states: an element inside has focus. */
+      .row:focus-within {
+        border-color: var(--tone-rest);
+      }
+      .row {
+        &:hover .icon {
+          fill: var(--tone-hover);
+        }
+      }
+      :is(.x:hover, .y) .mark {
+        color: var(--tone-rest);
+      }
+      /* An escaped colon is part of the class name, not a state. */
+      .t\:hover {
+        background-color: var(--tone-press);
+      }
+      /* A hovered card styles its marks, except those inside its slot. */
+      @scope (.card:hover) to (.slot) {
+        .x {
+          fill: var(--tone-hover);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main id="screen">
+      <button id="btn" class="b">누르기 <span id="icon" class="icon">*</span></button>
+      <div id="row" class="row"><span id="row-icon" class="icon">더하기</span></div>
+      <div id="either" class="y"><span id="either-mark" class="mark">빼기</span></div>
+      <span id="esc" class="t:hover">이름에 쌍점</span>
+      <div class="card">
+        <div class="slot"><span id="in-slot" class="x">끝 안</span></div>
+        <span id="out-slot" class="x">끝 밖</span>
+      </div>
+    </main>
+  </body>
+</html>
