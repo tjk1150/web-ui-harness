@@ -140,3 +140,26 @@ export interface CaptureOptions {
   // Actions to do after the page loads and before measuring, so a hidden screen is shown (BASE-01).
   state?: DesignState;
 }
+
+// The record of the page as it loads, with the names of the state records kept beside it (BASE-01, D-041).
+export interface DefaultCaptureRecord extends CaptureResult {
+  stateRecords: string[];
+}
+
+export interface RecordFile {
+  file: string;
+  text: string;
+}
+
+// Records to write and old records to remove, applied together or not at all (BASE-01, D-041).
+export interface RecordChanges {
+  writes: readonly RecordFile[];
+  removals: readonly string[];
+}
+
+// The file operations that change records, separate so a test can make one of them fail.
+export interface FileOps {
+  rename(from: string, to: string): void;
+  remove(file: string): void;
+  write(file: string, data: Buffer | string): void;
+}

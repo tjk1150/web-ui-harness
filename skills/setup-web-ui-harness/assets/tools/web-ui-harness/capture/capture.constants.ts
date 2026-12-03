@@ -35,3 +35,6 @@ export const LENGTH_VALUE_PATTERN = /^(?:-?(?:\d+\.?\d*|\.\d+)[a-z%]+|(?:calc|cl
 
 // Text style properties whose tokens a text style group lists.
 export const TEXT_STYLE_TOKEN_PROPERTIES = ['font-size', 'line-height', 'font-weight', 'font'];
+
+// The end of a temporary record file this command writes before replacing a record: <record>.tmp-<pid> (BASE-01).
+export const TEMP_FILE_PATTERN = /^\.tmp-(\d+)$/;

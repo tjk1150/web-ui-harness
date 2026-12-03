@@ -5,9 +5,9 @@ import { parseArgs } from 'node:util';
 import { chooseBrowser, isEgoAvailable, openBrowser } from '../browser/select.utils.ts';
 import { CAPTURE_DIR } from '../capture/capture.constants.ts';
 import { captureDesign } from '../capture/capture.ts';
-import { staleStateRecords, writeAllOrNothing } from '../capture/capture-files.utils.ts';
+import { applyAllOrNothing, leftoverTemps, previousStateRecords, staleStateRecords, stateRecordFile } from '../capture/capture-files.utils.ts';
 import { captureFileName } from '../capture/capture.utils.ts';
-import type { CaptureResult } from '../capture/capture.types.ts';
+import type { CaptureResult, DefaultCaptureRecord } from '../capture/capture.types.ts';
 import type { DesignState } from '../config/config.types.ts';
 import { configStatesFor } from '../config/config.utils.ts';
 import { EXIT_FAILED, EXIT_OK, EXIT_USAGE, USAGE_CAPTURE } from './cli.constants.ts';
@@ -66,17 +66,28 @@ export async function run(args: string[]): Promise<number> {
     const results: { result: CaptureResult; file: string }[] = [];
     for (const state of runs) {
       const result = await captureDesign(browser, url, { screenSelector: parsed.values.screen, state });
-      results.push({ result, file: state ? out.replace(/(\.json)?$/, `.${state.name}.json`) : out });
+      results.push({ result, file: state ? stateRecordFile(out, state.name) : out });
     }
-    writeAllOrNothing(results.map(({ result, file }) => ({ file, text: `${JSON.stringify(result, null, 2)}\n` })));
+    const stateNames = states.states.map((state) => state.name);
+    const earlierStates = previousStateRecords(out, url);
+    // Records of states no longer in the config would let old values pass as evidence (D-041). Only a config for this
+    // url says which states exist, so without one nothing is removed and the page record keeps the earlier list.
+    const stale = states.matched ? staleStateRecords(out, url, stateNames) : [];
+    const stateRecords = states.matched ? stateNames : earlierStates;
+    applyAllOrNothing({
+      writes: results.map(({ result, file }) => {
+        const record: CaptureResult | DefaultCaptureRecord = result.state === null ? { ...result, stateRecords } : result;
+        return { file, text: `${JSON.stringify(record, null, 2)}\n` };
+      }),
+      removals: stale,
+    });
     for (const { result, file } of results) process.stdout.write(summary(result, file));
-    // Records of states no longer in the config would let old values pass as evidence (D-039). Only a config for this
-    // url says which states exist, so without one nothing is removed.
-    if (states.matched) {
-      for (const file of staleStateRecords(out, url, states.states.map((state) => state.name))) {
-        rmSync(file);
-        process.stdout.write(`설정에 없는 상태의 옛 기록을 지웠습니다: ${file}\n`);
-      }
+    for (const file of stale) process.stdout.write(`설정에 없는 상태의 옛 기록을 지웠습니다: ${file}\n`);
+    // A run that died before replacing its records leaves <record>.tmp-<pid> files beside them (BASE-01).
+    const recordFiles = [out, ...[...new Set([...stateNames, ...earlierStates])].map((name) => stateRecordFile(out, name))];
+    for (const temp of leftoverTemps(recordFiles)) {
+      rmSync(temp, { force: true });
+      process.stdout.write(`지난 실행이 남긴 임시 파일을 지웠습니다: ${temp}\n`);
     }
     return EXIT_OK;
   } catch (error) {
