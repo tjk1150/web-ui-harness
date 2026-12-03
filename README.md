@@ -173,6 +173,7 @@ node <저장소>/skills/setup-web-ui-harness/scripts/install.mjs . --tool cursor
    | --- | --- |
    | `design.url` | 시안 HTML 주소 |
    | `design.states` | 선택. 숨겨진 화면(펼친 메뉴, 대화 상자 같은 것)을 따로 잴 상태 목록. 상태마다 `name` 과 `actions` 를 적는다. 동작은 `{ "click": "<선택자>" }`, `{ "addClass": "<선택자>", "class": "<이름>" }`, `{ "setAttribute": "<선택자>", "name": "<속성>", "value": "<값>" }` 세 가지다. `capture` 는 상태마다 `<시안>.<상태>.json` 을 따로 쓰고, 하나라도 실패하면 아무 기록도 바꾸지 않는다. 설정에서 뺀 상태의 옛 기록은 지운다 |
+   | `design.waitMs` | 선택. 시안을 열고 상태 동작을 한 뒤 재기 전에 기다릴 시간(밀리초, 0 이상의 정수, 기본 0). 스크립트가 늦게 시작하는 움직임이 있을 때 적는다 |
    | `screens` | 검사할 앱 화면. 화면마다 `name`, `url`, 볼 너비 목록 `widths` |
    | `specimen.url` | 동작 시험을 돌릴 견본 화면 주소. 앱 화면과 따로 둔다 |
    | `layers.button` | 버튼의 세 층 파일 표: `behavior`(동작), `appearance`(모양), `product`(제품) |

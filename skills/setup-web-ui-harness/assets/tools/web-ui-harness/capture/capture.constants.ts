@@ -23,6 +23,8 @@ export const PAGE_SCRIPT_OPTIONS: PageScriptOptions = {
   rolePattern: '^--(?:[a-z0-9]+-)*?text-([a-z0-9]+(?:-[a-z0-9]+)*)$',
   // CHECK-06: lengths within 0.5px are the same length.
   sizeTolerancePx: 0.5,
+  // Rules that need one of these interaction states record their token uses per state, apart from the default (D-049).
+  stateClasses: ['hover', 'focus', 'focus-visible', 'active'],
 };
 
 // BASE-01 (D-036): a token that a screen element's font-size or font reads proposes a role named after what is left

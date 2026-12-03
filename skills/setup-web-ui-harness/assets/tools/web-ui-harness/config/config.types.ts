@@ -24,8 +24,9 @@ export interface DesignState {
 }
 
 export interface HarnessConfig {
-  // The design to measure (BASE-01), and the states measured apart from the default one.
-  design: { url: string; states?: DesignState[] };
+  // The design to measure (BASE-01), the states measured apart from the default one, and the milliseconds to wait
+  // after opening the page and doing a state's actions, before animations are stopped (D-048, default 0).
+  design: { url: string; states?: DesignState[]; waitMs?: number };
   // Screens the render check opens.
   screens: ScreenEntry[];
   // The specimen page the behavior tests open, kept apart from the app screens.

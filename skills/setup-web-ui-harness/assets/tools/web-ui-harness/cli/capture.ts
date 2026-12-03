@@ -65,7 +65,7 @@ export async function run(args: string[]): Promise<number> {
     // Every run is measured before any file is written, so a failing state leaves no partial set of records.
     const results: { result: CaptureResult; file: string }[] = [];
     for (const state of runs) {
-      const result = await captureDesign(browser, url, { screenSelector: parsed.values.screen, state });
+      const result = await captureDesign(browser, url, { screenSelector: parsed.values.screen, state, waitMs: states.waitMs });
       results.push({ result, file: state ? stateRecordFile(out, state.name) : out });
     }
     const stateNames = states.states.map((state) => state.name);

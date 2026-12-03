@@ -40,9 +40,12 @@ export interface MeasuredElement {
   rendered?: Size;
   // Computed values as the browser reports them.
   style: Record<string, string>;
-  // CSS property -> custom properties its matched declarations read.
+  // CSS property -> custom properties its matched declarations read. Rules that need an interaction state are left out.
   tokenRefs: Record<string, string[]>;
-  // Custom property -> its value on this element, for every property in `tokenRefs`.
+  // Interaction states ("hover", "active+hover") -> CSS property -> custom properties that the rules needing exactly
+  // those states read, found with the states taken off their selectors (D-049). Present only when there are some.
+  stateTokenRefs?: Record<string, Record<string, string[]>>;
+  // Custom property -> its value on this element, for every property in `tokenRefs` and `stateTokenRefs`.
   tokenValues: Record<string, string>;
   buttonSignals: ButtonSignal[];
 }
@@ -111,6 +114,8 @@ export interface PageScriptOptions {
   rolePattern: string;
   // Layout and painted sizes closer than this are the same size.
   sizeTolerancePx: number;
+  // Pseudo-classes whose rules count as interaction-state rules, without the colon.
+  stateClasses: string[];
 }
 
 export interface PageRegions {
@@ -139,6 +144,8 @@ export interface CaptureOptions {
   screenSelector?: string;
   // Actions to do after the page loads and before measuring, so a hidden screen is shown (BASE-01).
   state?: DesignState;
+  // Milliseconds to wait after that, so movement a script timer starts late is stopped too (D-048).
+  waitMs?: number;
 }
 
 // The record of the page as it loads, with the names of the state records kept beside it (BASE-01, D-041).

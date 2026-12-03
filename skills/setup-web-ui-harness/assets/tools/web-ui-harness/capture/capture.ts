@@ -1,3 +1,5 @@
+import { setTimeout as delay } from 'node:timers/promises';
+
 import type { BrowserPort } from '../browser/browser.types.ts';
 import type { DesignState } from '../config/config.types.ts';
 import { PAGE_SCRIPT_OPTIONS, SETTLE_PASSES } from './capture.constants.ts';
@@ -44,6 +46,7 @@ async function settle(browser: BrowserPort): Promise<{ elements: number; endless
 export async function captureDesign(browser: BrowserPort, url: string, options: CaptureOptions = {}): Promise<CaptureResult> {
   await browser.goto(url);
   if (options.state) await enterState(browser, options.state);
+  if (options.waitMs) await delay(options.waitMs);
   const settled = await settle(browser);
   const overview = await browser.evaluate(inspectPage, { options: PAGE_SCRIPT_OPTIONS, screenSelector: null });
   const ranked = rankRegions(overview.regions);

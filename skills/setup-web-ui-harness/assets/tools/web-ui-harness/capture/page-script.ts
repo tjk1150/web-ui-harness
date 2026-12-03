@@ -51,8 +51,9 @@ export function inspectPage(input: PageInput): PageInspection {
     let start = 0;
     for (let index = 0; index < list.length; index += 1) {
       const char = list[index];
-      if (quote !== '') {
-        if (char === quote && list[index - 1] !== '\\') quote = '';
+      if (char === '\\') index += 1;
+      else if (quote !== '') {
+        if (char === quote) quote = '';
       } else if (char === '"' || char === "'") quote = char;
       else if (char === '(' || char === '[') depth += 1;
       else if (char === ')' || char === ']') depth -= 1;
@@ -64,22 +65,28 @@ export function inspectPage(input: PageInput): PageInspection {
     return [...parts, list.slice(start).trim()].filter((part) => part !== '');
   }
 
-  // A selector with each nesting "&" outside quotes and attribute brackets replaced, or undefined when it has none.
-  function replaceNesting(selector: string, replacement: string): string | undefined {
+  // A selector with each `token` outside quotes and attribute brackets replaced, or undefined when it has none.
+  function replaceOutside(selector: string, token: string, replacement: string): string | undefined {
     let out = '';
     let quote = '';
     let brackets = 0;
     let found = false;
     for (let index = 0; index < selector.length; index += 1) {
       const char = selector[index];
+      if (char === '\\') {
+        out += selector.slice(index, index + 2);
+        index += 1;
+        continue;
+      }
       if (quote !== '') {
-        if (char === quote && selector[index - 1] !== '\\') quote = '';
+        if (char === quote) quote = '';
       } else if (char === '"' || char === "'") quote = char;
       else if (char === '[') brackets += 1;
       else if (char === ']') brackets -= 1;
-      else if (char === '&' && brackets === 0) {
+      else if (brackets === 0 && selector.startsWith(token, index)) {
         out += replacement;
         found = true;
+        index += token.length - 1;
         continue;
       }
       out += char;
@@ -87,15 +94,34 @@ export function inspectPage(input: PageInput): PageInspection {
     return found ? out : undefined;
   }
 
-  // A nested rule's selector joined with its parent's, as the browser applies it: "&" stands for the parent, and a
-  // selector without "&" is a descendant of the parent (D-046). A top-level rule keeps its selector, where ":scope"
-  // and "&" mean the root, as they do for querySelectorAll.
-  const resolveSelector = (selector: string, parent: string | null) =>
-    parent === null
-      ? selector
-      : splitSelectors(selector)
-          .map((part) => replaceNesting(part, `:is(${parent})`) ?? `:is(${parent}) ${part}`)
-          .join(', ');
+  // Where a rule sits: the selector of the enclosing style rule, whether its conditions hold, the @scope around it,
+  // whether it is a direct child of that @scope, and whether it is inside @container.
+  interface RuleContext {
+    parent: string | null;
+    active: boolean;
+    scope: { root: string; end: string | null } | null;
+    direct: boolean;
+    container: boolean;
+  }
+
+  // A rule's selector as the browser applies it. A nested rule joins its parent's: "&" stands for the parent, and a
+  // selector without "&" is a descendant of the parent (D-046). Inside @scope, ":scope" stands for the scope's start,
+  // a direct child without ":scope" or "&" is a descendant of it, and elements inside the scope's end are left out
+  // (D-047). A top-level rule keeps its selector, where ":scope" and "&" mean the root, as they do for querySelectorAll.
+  function resolveSelector(selector: string, context: RuleContext): string {
+    const { parent, scope } = context;
+    return splitSelectors(selector)
+      .map((part) => {
+        const scoped = scope ? replaceOutside(part, ':scope', `:is(${scope.root})`) : undefined;
+        const base = scoped ?? part;
+        const joined =
+          parent === null
+            ? base
+            : (replaceOutside(base, '&', `:is(${parent})`) ?? (scoped !== undefined && context.direct ? base : `:is(${parent}) ${base}`));
+        return scope?.end ? `${joined}:not(:is(${scope.root}) :is(${scope.end}), :is(${scope.root}) :is(${scope.end}) *)` : joined;
+      })
+      .join(', ');
+  }
 
   // Whether the browser applies the rules of a media or supports block on this page as it is open (D-046).
   const conditionHolds = (rule: CSSRule) => {
@@ -104,26 +130,44 @@ export function inspectPage(input: PageInput): PageInspection {
     return true;
   };
 
+  // The root of an @scope without a start selector: the parent of the style element that holds it, else the root.
+  function ownerRoot(rule: CSSRule): string {
+    const owner = rule.parentStyleSheet?.ownerNode;
+    return owner instanceof HTMLStyleElement && owner.parentElement ? cssPath(owner.parentElement) : ':root';
+  }
+
   // Style rules in document order, nested ones with their resolved selector. Declarations that follow nested rules
   // inside a rule (CSSNestedDeclarations) apply with the enclosing rule's selector. `active` is false under a media or
   // supports condition the page does not meet: such rules apply to no element, but their tokens are still declared.
-  const styleRules: { selector: string; style: CSSStyleDeclaration; active: boolean }[] = [];
-  function collectRules(rules: CSSRuleList, parent: string | null, active: boolean) {
+  // A container condition holds for some elements and not others, so rules under it count as applied (D-047).
+  const styleRules: { selector: string; style: CSSStyleDeclaration; active: boolean; container: boolean }[] = [];
+  function collectRules(rules: CSSRuleList, context: RuleContext) {
     for (const rule of [...rules]) {
+      const kind = rule.constructor.name;
       if (rule instanceof CSSStyleRule) {
-        const selector = resolveSelector(rule.selectorText, parent);
-        styleRules.push({ selector, style: rule.style, active });
-        if (rule.cssRules) collectRules(rule.cssRules, selector, active);
-      } else if (parent !== null && rule.constructor.name === 'CSSNestedDeclarations') {
-        styleRules.push({ selector: parent, style: (rule as CSSRule & { style: CSSStyleDeclaration }).style, active });
+        const selector = resolveSelector(rule.selectorText, context);
+        styleRules.push({ selector, style: rule.style, active: context.active, container: context.container });
+        if (rule.cssRules) collectRules(rule.cssRules, { ...context, parent: selector, direct: false });
+      } else if (context.parent !== null && kind === 'CSSNestedDeclarations') {
+        const { style } = rule as CSSRule & { style: CSSStyleDeclaration };
+        styleRules.push({ selector: context.parent, style, active: context.active, container: context.container });
+      } else if (kind === 'CSSScopeRule') {
+        const { start, end, cssRules } = rule as CSSRule & { start: string | null; end: string | null; cssRules: CSSRuleList };
+        const root = start ? resolveSelector(start, { ...context, direct: true }) : (context.parent ?? ownerRoot(rule));
+        const limit = end ? (replaceOutside(end, ':scope', `:is(${root})`) ?? end) : null;
+        collectRules(cssRules, { ...context, parent: root, scope: { root, end: limit }, direct: true });
       } else if ('cssRules' in rule && (rule as CSSGroupingRule).cssRules) {
-        collectRules((rule as CSSGroupingRule).cssRules, parent, active && conditionHolds(rule));
+        collectRules((rule as CSSGroupingRule).cssRules, {
+          ...context,
+          active: context.active && conditionHolds(rule),
+          container: context.container || kind === 'CSSContainerRule',
+        });
       }
     }
   }
   for (const sheet of [...document.styleSheets]) {
     try {
-      collectRules(sheet.cssRules, null, true);
+      collectRules(sheet.cssRules, { parent: null, active: true, scope: null, direct: false, container: false });
     } catch {
       warnings.push(`스타일시트를 읽을 수 없습니다(다른 출처): ${sheet.href ?? '(inline)'}`);
     }
@@ -177,11 +221,84 @@ export function inspectPage(input: PageInput): PageInspection {
       .map(([property, value]): [string, string[]] => [property, varNames(value)])
       .filter(([, names]) => names.length > 0);
 
-  // Style rules that read tokens, in document order, with what they read.
+  // Where the interaction states :hover, :focus, :focus-visible and :active stand in one selector of a list (D-049):
+  // the text they span, their name, and whether they are inside :not(). Escaped characters belong to a name, so the
+  // colon in ".md\:hover" is part of the class name.
+  function stateSpots(part: string): { from: number; to: number; name: string; negated: boolean }[] {
+    const spots: { from: number; to: number; name: string; negated: boolean }[] = [];
+    const functions: string[] = [];
+    let quote = '';
+    let brackets = 0;
+    for (let index = 0; index < part.length; index += 1) {
+      const char = part[index];
+      if (char === '\\') index += 1;
+      else if (quote !== '') {
+        if (char === quote) quote = '';
+      } else if (char === '"' || char === "'") quote = char;
+      else if (char === '[') brackets += 1;
+      else if (char === ']') brackets -= 1;
+      else if (brackets === 0 && char === '(') functions.push(/([\w-]+)$/.exec(part.slice(0, index))?.[1] ?? '');
+      else if (brackets === 0 && char === ')') functions.pop();
+      else if (brackets === 0 && char === ':' && part[index - 1] !== ':' && part[index + 1] !== ':') {
+        const name = (/^[\w-]+/.exec(part.slice(index + 1))?.[0] ?? '').toLowerCase();
+        const to = index + 1 + name.length;
+        if (options.stateClasses.includes(name) && part[to] !== '(') {
+          spots.push({ from: index, to, name, negated: functions.includes('not') });
+          index = to - 1;
+        }
+      }
+    }
+    return spots;
+  }
+
+  // The selector as it applies while exactly the states in `on` hold. A state that holds is taken out, with "*" where
+  // it stood alone; a state that does not hold becomes ":not(*)", which nothing matches. So ":not(:hover)" matches
+  // when hover does not hold, even while the page has a hovered or focused element.
+  function withStates(part: string, spots: ReturnType<typeof stateSpots>, on: ReadonlySet<string>): string {
+    let out = '';
+    let last = 0;
+    for (const spot of spots) {
+      out += part.slice(last, spot.from);
+      last = spot.to;
+      if (!on.has(spot.name)) {
+        out += ':not(*)';
+        continue;
+      }
+      const before = out.at(-1) ?? '';
+      const after = part[spot.to] ?? '';
+      out += (before === '' || /[\s(,>+~]/.test(before)) && (after === '' || /[\s),>+~]/.test(after)) ? '*' : '';
+    }
+    return out + part.slice(last);
+  }
+
+  // Style rules that read tokens, in document order, with what they read. A rule whose selector holds an interaction
+  // state outside :not() gives one entry for the elements it styles in the default state, where no state holds, and
+  // one per set of states it needs (D-049).
   const varRules = styleRules
     .filter((rule) => rule.active)
-    .map((rule) => ({ selector: rule.selector, refs: varRefs(rule.style) }))
-    .filter((rule) => rule.refs.length > 0);
+    .flatMap((rule) => {
+      const refs = varRefs(rule.style);
+      if (refs.length === 0) return [];
+      const parts = splitSelectors(rule.selector).map((part) => ({ part, spots: stateSpots(part) }));
+      if (parts.every(({ spots }) => spots.length === 0)) return [{ selector: rule.selector, refs, state: null as string | null }];
+      const byState = new Map<string, string[]>();
+      for (const { part, spots } of parts) {
+        const needed = [...new Set(spots.filter((spot) => !spot.negated).map((spot) => spot.name))].sort();
+        if (needed.length === 0) continue;
+        const key = needed.join('+');
+        byState.set(key, [...(byState.get(key) ?? []), withStates(part, spots, new Set(needed))]);
+      }
+      return [
+        { selector: parts.map(({ part, spots }) => withStates(part, spots, new Set())).join(', '), refs, state: null as string | null },
+        ...[...byState.entries()].map(([state, selectors]) => ({ selector: selectors.join(', '), refs, state })),
+      ];
+    });
+
+  // Rules inside @container are taken as applied to every element they select, which may be more than the page shows.
+  const containerRules = styleRules.filter((rule) => rule.active && rule.container && varRefs(rule.style).length > 0).length;
+  if (containerRules > 0) {
+    warnings.push(`@container 안의 규칙 ${containerRules}개는 요소마다 조건이 달라 판정하지 않고, 적용된다고 보고 토큰 쓰임을 적었습니다(D-047)`);
+  }
 
   // The rules each element matches, as indexes into varRules. Each rule finds its elements once: matching every rule
   // against every element again for each region candidate took many minutes on a long design file with thousands of
@@ -209,14 +326,30 @@ export function inspectPage(input: PageInput): PageInspection {
   }
 
   // The token references an element gets, in rule order so a later rule wins, then its own style attribute.
+  // Rules that need an interaction state are left out (D-049).
   function tokenRefsOf(element: Element): Record<string, string[]> {
     const hits = ruleHitsByElement().get(element) ?? [];
     const refs: Record<string, string[]> = {};
-    for (const index of hits) for (const [property, names] of varRules[index].refs) refs[property] = names;
+    for (const index of hits) {
+      if (varRules[index].state !== null) continue;
+      for (const [property, names] of varRules[index].refs) refs[property] = names;
+    }
     if (element instanceof HTMLElement || element instanceof SVGElement) {
       for (const [property, names] of varRefs(element.style)) refs[property] = names;
     }
     return refs;
+  }
+
+  // The token references of the rules that need an interaction state, per set of states ("hover", "active+hover"),
+  // in rule order so a later rule wins (D-049).
+  function stateTokenRefsOf(element: Element): Record<string, Record<string, string[]>> {
+    const byState: Record<string, Record<string, string[]>> = {};
+    for (const index of ruleHitsByElement().get(element) ?? []) {
+      const { state, refs } = varRules[index];
+      if (state === null) continue;
+      byState[state] = { ...byState[state], ...Object.fromEntries(refs) };
+    }
+    return byState;
   }
 
   const isPicture = (element: Element) =>
@@ -346,7 +479,9 @@ export function inspectPage(input: PageInput): PageInspection {
       const scaled =
         Math.abs(painted.width - box.width) > options.sizeTolerancePx || Math.abs(painted.height - box.height) > options.sizeTolerancePx;
       const tokenRefs = tokenRefsOf(element);
-      const usedTokens = [...new Set(Object.values(tokenRefs).flat())];
+      const stateTokenRefs = stateTokenRefsOf(element);
+      const stateNames = Object.values(stateTokenRefs).flatMap((refs) => Object.values(refs).flat());
+      const usedTokens = [...new Set([...Object.values(tokenRefs).flat(), ...stateNames])];
       measurement!.elements.push({
         selector: cssPath(element),
         tag: tagOf(element),
@@ -361,6 +496,7 @@ export function inspectPage(input: PageInput): PageInspection {
         ...(scaled ? { rendered: { width: round(painted.width), height: round(painted.height) } } : {}),
         style: Object.fromEntries(options.styleProperties.map((property) => [camel(property), computed.getPropertyValue(property)])),
         tokenRefs,
+        ...(Object.keys(stateTokenRefs).length > 0 ? { stateTokenRefs } : {}),
         tokenValues: Object.fromEntries(usedTokens.map((name) => [name, computed.getPropertyValue(name).trim()])),
         buttonSignals: buttonSignals(element),
       });

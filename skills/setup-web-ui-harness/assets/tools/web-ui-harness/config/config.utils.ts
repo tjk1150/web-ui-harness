@@ -84,6 +84,14 @@ export function checkDesignStates(design: JsonObject, file: string = CONFIG_PATH
   return problems;
 }
 
+// design.waitMs (BASE-01, D-048): how long capture waits after opening the page and doing a state's actions, before it
+// stops animations. A whole number of milliseconds, 0 or more.
+export function checkDesignWait(design: JsonObject, file: string = CONFIG_PATH): FormatProblem[] {
+  const value = design.waitMs;
+  if (value === undefined || (typeof value === 'number' && Number.isInteger(value) && value >= 0)) return [];
+  return [{ file, field: 'design.waitMs', message: '0 이상의 정수(밀리초)여야 합니다', policy: 'BASE-01' }];
+}
+
 function checkScreens(config: JsonObject, file: string, problems: FormatProblem[]): void {
   const screens = requireArray(config, 'screens', { file, field: '' }, problems, { nonEmpty: true });
   screens?.forEach((screen, index) => {
@@ -136,8 +144,8 @@ export function checkConfigShape(value: unknown, file: string = CONFIG_PATH): Fo
     return problems;
   }
   checkKnownKeys(value, CONFIG_KEYS, { file, field: '' }, problems);
-  const design = checkUrlHolder(value, 'design', file, problems, ['states']);
-  if (design) problems.push(...checkDesignStates(design, file));
+  const design = checkUrlHolder(value, 'design', file, problems, ['states', 'waitMs']);
+  if (design) problems.push(...checkDesignStates(design, file), ...checkDesignWait(design, file));
   checkScreens(value, file, problems);
   checkUrlHolder(value, 'specimen', file, problems);
   checkLayers(value, file, problems);
@@ -203,26 +211,29 @@ export function designUrlWarning(proposal: unknown, projectRoot: string): string
   return `제안의 design.url(${proposalUrl}) 이 ${CONFIG_PATH} 의 design.url(${configUrl}) 과 다릅니다. 설정의 시안에서 잰 값인지 확인하세요(BASE-01)`;
 }
 
-// The states to capture for a design url (BASE-01): those of ui-harness/config.json when its design url is this one.
-// No config means no states. A config for another page means none either, and `skipped` says how many it has there.
+// The states to capture for a design url (BASE-01), and how long to wait before measuring (D-048): those of
+// ui-harness/config.json when its design url is this one. No config means no states and no wait. A config for another
+// page means none either, and `skipped` says how many states it has there.
 // `matched` is true only when the config names this url, the one case where its state list is known.
-// A config whose states are malformed is an error.
+// A config whose states or wait are malformed is an error.
 export function configStatesFor(
   url: string,
   projectRoot: string,
-): { ok: true; states: DesignState[]; matched: boolean; skipped?: { count: number; configUrl: string } } | { ok: false; message: string } {
+):
+  | { ok: true; states: DesignState[]; waitMs: number; matched: boolean; skipped?: { count: number; configUrl: string } }
+  | { ok: false; message: string } {
   const problems: FormatProblem[] = [];
   const config = readJsonFile(join(projectRoot, CONFIG_PATH), CONFIG_PATH, problems);
   const design = isRecord(config) && isRecord(config.design) ? config.design : undefined;
-  if (!design || !isNonEmptyString(design.url)) return { ok: true, states: [], matched: false };
-  // A malformed state list is an error whichever page is measured: the config is wrong either way.
-  const stateProblems = checkDesignStates(design);
-  if (stateProblems.length > 0) return { ok: false, message: `설정의 시안 상태 목록을 읽을 수 없습니다:\n${stateProblems.map(formatProblem).join('\n')}` };
+  if (!design || !isNonEmptyString(design.url)) return { ok: true, states: [], waitMs: 0, matched: false };
+  // A malformed state list or wait is an error whichever page is measured: the config is wrong either way.
+  const designProblems = [...checkDesignStates(design), ...checkDesignWait(design)];
+  if (designProblems.length > 0) return { ok: false, message: `설정의 시안 칸을 읽을 수 없습니다:\n${designProblems.map(formatProblem).join('\n')}` };
   const states = (design.states ?? []) as DesignState[];
-  if (sameUrl(design.url, url)) return { ok: true, states, matched: true };
+  if (sameUrl(design.url, url)) return { ok: true, states, waitMs: (design.waitMs as number | undefined) ?? 0, matched: true };
   return states.length > 0
-    ? { ok: true, states: [], matched: false, skipped: { count: states.length, configUrl: design.url } }
-    : { ok: true, states: [], matched: false };
+    ? { ok: true, states: [], waitMs: 0, matched: false, skipped: { count: states.length, configUrl: design.url } }
+    : { ok: true, states: [], waitMs: 0, matched: false };
 }
 
 function evidenceEntries(value: unknown, field: string): { field: string; text: string }[] {
