@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>범위를 덮는 토큰 시안</title>
+    <link rel="stylesheet" href="tokens.css" />
+    <style>
+      body { margin: 0; font-family: sans-serif; }
+      .doc p { font-size: 15px; line-height: 24px; }
+      #screen { width: 360px; color: var(--gray-900); }
+      .theme-dark { --button-bg: #102030; }
+      .btn { --btn-gap: 8px; gap: var(--btn-gap); height: 40px; padding: 10px 16px; border: 0; background: var(--button-bg); color: var(--button-fg); font-size: var(--text-label); line-height: 20px; }
+    </style>
+  </head>
+  <body>
+    <section class="doc"><p>어두운 판에서는 버튼 배경 토큰을 덮어쓴다.</p></section>
+    <section id="screen">
+      <button class="btn" id="light-btn" type="button">저장</button>
+      <div class="theme-dark"><button class="btn" id="dark-btn" type="button">저장</button></div>
+    </section>
+  </body>
+</html>

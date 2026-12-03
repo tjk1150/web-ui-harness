@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>설명과 화면이 섞인 시안</title>
+    <link rel="stylesheet" href="tokens.css" />
+    <style>
+      body { margin: 0; font-family: sans-serif; }
+      .intro p, .note { font-size: 15px; line-height: 24px; }
+      .page { padding: 16px; }
+      .app { width: 360px; color: var(--gray-900); }
+      .app-title { font-size: var(--text-title); line-height: 28px; }
+      .send { height: 40px; padding: 10px 16px; border: 0; background: var(--button-bg); color: var(--button-fg); font-size: var(--text-label); line-height: 20px; }
+    </style>
+  </head>
+  <body>
+    <header class="intro"><p>이 문서는 편지함 화면의 시안이다.</p></header>
+    <section class="page">
+      <p class="note">아래 화면의 제목은 화면 제목 역할이다. 이 설명 글은 시안의 값이 아니다.</p>
+      <p class="note">보내기 버튼은 주 버튼이다.</p>
+      <div class="app">
+        <h2 class="app-title">받은 편지</h2>
+        <button class="send" type="button">보내기</button>
+      </div>
+    </section>
+  </body>
+</html>

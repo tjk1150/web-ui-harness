@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>span 버튼 시안</title>
+    <link rel="stylesheet" href="tokens.css" />
+    <style>
+      body { margin: 0; font-family: sans-serif; }
+      .doc p { font-size: 15px; line-height: 24px; }
+      #screen { width: 360px; color: var(--gray-900); }
+      .c-button {
+        display: inline-flex; box-sizing: border-box; height: 40px; padding: 10px 16px;
+        background: var(--button-bg); color: var(--button-fg); font-size: var(--text-label); line-height: 20px; cursor: pointer;
+      }
+      .c-button__label { font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <section class="doc">
+      <p>제품 버튼은 span 으로 만들었다. 아래 단추는 설명 문서의 예시일 뿐이다.</p>
+      <button type="button">예시 단추</button>
+    </section>
+    <section id="screen">
+      <h2 class="title">받은 편지</h2>
+      <span class="c-button c-button--primary"><span class="c-button__label">보내기</span></span>
+    </section>
+  </body>
+</html>

@@ -1,0 +1,11 @@
+/* Synthetic design tokens for the capture limit cases. Public test data, made up for the harness. */
+:root {
+  --blue-500: #3366ff;
+  --gray-900: #1f2330;
+  --white: #ffffff;
+  --text-title: 20px;
+  --text-label: 15px;
+  --button-bg: var(--blue-500);
+  --button-fg: var(--white);
+  --button-height: 56px;
+}
