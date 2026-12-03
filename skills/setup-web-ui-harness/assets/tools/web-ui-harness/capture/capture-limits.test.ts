@@ -184,6 +184,17 @@ describe('시안 재기의 한계 고침(BASE-01)', { skip: fixtureSkip }, () =>
     assert.deepEqual(label.tokens, ['--text-label']);
   });
 
+  // A long design file holds every screen: thousands of elements and rules. Matching each rule against each element
+  // again for every region candidate took over a minute here and many minutes on real designs.
+  test('요소와 규칙이 많은 시안도 규칙을 요소마다 되풀이해 맞춰 보지 않아 빨리 잰다', async () => {
+    const start = performance.now();
+    const result = await capture('large.html');
+    const elapsed = performance.now() - start;
+    assert.ok(result.regions.length > 40, `후보 ${result.regions.length}개`);
+    assert.ok(result.elements.some((element) => element.tokenRefs.color?.length === 1), '토큰 쓰임을 잃었습니다');
+    assert.ok(elapsed < 8000, `${Math.round(elapsed)}ms 걸렸습니다`);
+  });
+
   // The static server runs in this process, so the command must run without blocking it.
   test('capture 명령은 상태 하나라도 실패하면 아무 기록도 쓰지 않는다', async () => {
     const root = mkdtempSync(join(tmpdir(), 'uih-states-'));

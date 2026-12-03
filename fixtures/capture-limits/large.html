@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>큰 시안</title>
+    <style>
+      :root {
+        --tone-0: #111111;
+        --tone-1: #222222;
+        --tone-2: #333333;
+        --size-body: 14px;
+      }
+      body {
+        margin: 0;
+        font-family: sans-serif;
+      }
+    </style>
+    <script>
+      // A design with many elements and many rules, like a long design file with every screen in it. The rules and
+      // the elements are made here so the file stays small.
+      const ruleCount = 1500;
+      const sectionCount = 40;
+      const itemsPerSection = 100;
+      const rules = [];
+      for (let index = 0; index < ruleCount; index += 1) {
+        rules.push(`.panel .row-${index} .cell { color: var(--tone-${index % 3}); padding: ${index % 7}px; }`);
+      }
+      const sheet = document.createElement('style');
+      sheet.textContent = rules.join('\n');
+      document.head.append(sheet);
+      document.addEventListener('DOMContentLoaded', () => {
+        const main = document.querySelector('main');
+        for (let section = 0; section < sectionCount; section += 1) {
+          const note = document.createElement('section');
+          note.innerHTML = '<p>이 화면의 쓰임을 설명하는 글입니다.</p>';
+          main.append(note);
+          const panel = document.createElement('section');
+          panel.className = 'panel';
+          const rows = [];
+          for (let item = 0; item < itemsPerSection; item += 1) {
+            rows.push(`<div class="row-${section * itemsPerSection + item}"><span class="cell">칸 ${item}</span></div>`);
+          }
+          panel.innerHTML = rows.join('');
+          main.append(panel);
+        }
+      });
+    </script>
+  </head>
+  <body>
+    <main></main>
+  </body>
+</html>
