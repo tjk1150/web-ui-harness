@@ -22,4 +22,7 @@ export const BUTTON_TEXT_FIELDS = ['color', 'background', 'fontFamily'] as const
 // role:<name> names a text role (step relations), role:<name>.<field> and button:<size>/<variant>.<field> name one value.
 export const ROLE_REF_PATTERN = /^role:([^.\s]+)$/;
 export const ROLE_VALUE_REF_PATTERN = /^role:([^.\s]+)\.([A-Za-z]+)$/;
+// BASE-01: evidence measured in a config state names it, as in capture@menu-open:#menu li.
+export const STATE_EVIDENCE_PREFIX = 'capture@';
+export const STATE_EVIDENCE_PATTERN = /^capture@([\p{L}\p{N}_-]+):\s*\S/u;
 export const BUTTON_VALUE_REF_PATTERN = /^button:([^/\s]+)\/([^.\s]+)\.([A-Za-z]+)$/;

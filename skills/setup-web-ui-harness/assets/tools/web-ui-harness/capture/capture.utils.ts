@@ -1,4 +1,4 @@
-import { ROLE_SIZE_PREFIXES, ROLE_TOKEN_PROPERTIES, TEXT_STYLE_TOKEN_PROPERTIES } from './capture.constants.ts';
+import { LENGTH_VALUE_PATTERN, ROLE_SIZE_PREFIXES, ROLE_TOKEN_PROPERTIES, TEXT_STYLE_TOKEN_PROPERTIES } from './capture.constants.ts';
 import type { MeasuredElement, RegionCandidate, TextStyleGroup, TokenRecord } from './capture.types.ts';
 
 type Ranked = Pick<RegionCandidate, 'selector' | 'evidence'>;
@@ -39,10 +39,16 @@ export function roleNameFromUse(tokenName: string): string | null {
 }
 
 // Tokens the screen's font-size or font declarations read become role candidates too, when their name did not already
-// propose one (BASE-01, D-036). Tokens read only outside the screen keep no candidate.
+// propose one and their value is a length (BASE-01, D-037). The value is the root's, or the first element's when the
+// token is declared only inside a scope. Tokens read only outside the screen keep no candidate.
 export function withRolesFromUse(tokens: readonly TokenRecord[], elements: readonly MeasuredElement[]): TokenRecord[] {
   const used = new Set(elements.flatMap((element) => ROLE_TOKEN_PROPERTIES.flatMap((property) => element.tokenRefs[property] ?? [])));
-  return tokens.map((token) => (token.roleCandidate !== null || !used.has(token.name) ? token : { ...token, roleCandidate: roleNameFromUse(token.name) }));
+  const valueOf = (token: TokenRecord) => token.resolved || elements.find((element) => element.tokenValues[token.name])?.tokenValues[token.name] || '';
+  return tokens.map((token) =>
+    token.roleCandidate !== null || !used.has(token.name) || !LENGTH_VALUE_PATTERN.test(valueOf(token))
+      ? token
+      : { ...token, roleCandidate: roleNameFromUse(token.name) },
+  );
 }
 
 // Texts grouped by font size, line height and weight, largest font first, so the AI and the person can see how many

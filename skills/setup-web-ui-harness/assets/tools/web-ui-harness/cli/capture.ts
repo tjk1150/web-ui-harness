@@ -55,9 +55,18 @@ export async function run(args: string[]): Promise<number> {
     // The page as it loads, then each state of the config, each in its own file (BASE-01).
     const runs: (DesignState | undefined)[] = [undefined, ...states.states];
     process.stdout.write(`브라우저: ${choice.name} (${choice.why})\n`);
+    if (states.skipped) {
+      process.stdout.write(
+        `설정의 시안 상태 ${states.skipped.count}개는 설정의 시안 주소(${states.skipped.configUrl})에만 씁니다. 이 주소는 기본 상태만 잽니다\n`,
+      );
+    }
+    // Every run is measured before any file is written, so a failing state leaves no partial set of records.
+    const results: { result: CaptureResult; file: string }[] = [];
     for (const state of runs) {
       const result = await captureDesign(browser, url, { screenSelector: parsed.values.screen, state });
-      const file = state ? out.replace(/(\.json)?$/, `.${state.name}.json`) : out;
+      results.push({ result, file: state ? out.replace(/(\.json)?$/, `.${state.name}.json`) : out });
+    }
+    for (const { result, file } of results) {
       mkdirSync(dirname(file), { recursive: true });
       writeFileSync(file, `${JSON.stringify(result, null, 2)}\n`);
       process.stdout.write(summary(result, file));

@@ -29,6 +29,9 @@ export const PAGE_SCRIPT_OPTIONS: PageScriptOptions = {
 // once these size prefixes are taken off the front. Longer prefixes come first so "font-size" wins over "font".
 export const ROLE_SIZE_PREFIXES = ['font-size', 'typography', 'text', 'font', 'type', 'size', 'fs'];
 export const ROLE_TOKEN_PROPERTIES = ['font-size', 'font'];
+// BASE-01 (D-037): only a token whose value is a length proposes a role, so a font name, weight or unitless line
+// height that the font shorthand reads does not. A length is a number with a unit, or a calc, clamp, min or max form.
+export const LENGTH_VALUE_PATTERN = /^(?:-?(?:\d+\.?\d*|\.\d+)[a-z%]+|(?:calc|clamp|min|max)\(.*\))$/i;
 
 // Text style properties whose tokens a text style group lists.
 export const TEXT_STYLE_TOKEN_PROPERTIES = ['font-size', 'line-height', 'font-weight', 'font'];

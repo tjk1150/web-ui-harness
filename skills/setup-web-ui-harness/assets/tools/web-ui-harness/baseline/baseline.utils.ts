@@ -1,6 +1,14 @@
 import type { FormatProblem, JsonObject } from '../core/format.types.ts';
 import { checkKnownKeys, isNonEmptyString, isRecord, joinField, requireArray, requireRecord, requireString } from '../core/format.utils.ts';
-import { BASELINE_KEYS, BUTTON_NUMBER_FIELDS, BUTTON_TEXT_FIELDS, REASON_ORIGINS, ROLE_NUMBER_FIELDS } from './baseline.constants.ts';
+import {
+  BASELINE_KEYS,
+  BUTTON_NUMBER_FIELDS,
+  BUTTON_TEXT_FIELDS,
+  REASON_ORIGINS,
+  ROLE_NUMBER_FIELDS,
+  STATE_EVIDENCE_PATTERN,
+  STATE_EVIDENCE_PREFIX,
+} from './baseline.constants.ts';
 import type { Baseline, Reason } from './baseline.types.ts';
 import { checkRelation, type RefTargets } from './relation.utils.ts';
 
@@ -22,6 +30,13 @@ function checkEvidence(value: JsonObject, field: string, context: Context): void
   evidence.forEach((item, index) => {
     if (!isNonEmptyString(item)) {
       context.problems.push({ file: context.file, field: joinField(evidenceField, index), message: '근거는 빈 글자일 수 없습니다', policy: POLICY });
+    } else if (item.startsWith(STATE_EVIDENCE_PREFIX) && !STATE_EVIDENCE_PATTERN.test(item)) {
+      context.problems.push({
+        file: context.file,
+        field: joinField(evidenceField, index),
+        message: `상태 기록의 근거는 capture@<상태>:<선택자> 꼴이어야 합니다: ${item}`,
+        policy: 'BASE-01',
+      });
     }
   });
 }

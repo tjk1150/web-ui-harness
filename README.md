@@ -172,7 +172,7 @@ node <저장소>/skills/setup-web-ui-harness/scripts/install.mjs . --tool cursor
    | 칸 | 뜻 |
    | --- | --- |
    | `design.url` | 시안 HTML 주소 |
-   | `design.states` | 선택. 숨겨진 화면(펼친 메뉴, 대화 상자 같은 것)을 따로 잴 상태 목록. 상태마다 `name` 과 `actions` 를 적는다. 동작은 `{ "click": "<선택자>" }`, `{ "addClass": "<선택자>", "class": "<이름>" }`, `{ "setAttribute": "<선택자>", "name": "<속성>", "value": "<값>" }` 세 가지다. `capture` 는 상태마다 `<시안>.<상태>.json` 을 따로 쓴다 |
+   | `design.states` | 선택. 숨겨진 화면(펼친 메뉴, 대화 상자 같은 것)을 따로 잴 상태 목록. 상태마다 `name` 과 `actions` 를 적는다. 동작은 `{ "click": "<선택자>" }`, `{ "addClass": "<선택자>", "class": "<이름>" }`, `{ "setAttribute": "<선택자>", "name": "<속성>", "value": "<값>" }` 세 가지다. `capture` 는 상태마다 `<시안>.<상태>.json` 을 따로 쓰고, 상태 하나라도 실패하면 아무 기록도 쓰지 않는다 |
    | `screens` | 검사할 앱 화면. 화면마다 `name`, `url`, 볼 너비 목록 `widths` |
    | `specimen.url` | 동작 시험을 돌릴 견본 화면 주소. 앱 화면과 따로 둔다 |
    | `layers.button` | 버튼의 세 층 파일 표: `behavior`(동작), `appearance`(모양), `product`(제품) |
