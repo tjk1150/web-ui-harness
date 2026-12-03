@@ -93,17 +93,57 @@ export function inspectPage(input: PageInput): PageInspection {
     })
     .sort((left, right) => left.name.localeCompare(right.name));
 
-  function tokenRefsOf(element: Element): Record<string, string[]> {
-    const refs: Record<string, string[]> = {};
-    const add = (style: CSSStyleDeclaration) => {
-      for (const [property, value] of declarations(style)) {
-        if (property.startsWith('--')) continue;
-        const names = varNames(value);
-        if (names.length > 0) refs[property] = names;
+  // Declarations that read custom properties: property to the names it reads. Custom properties themselves are left out.
+  const varRefs = (style: CSSStyleDeclaration): [string, string[]][] =>
+    declarations(style)
+      .filter(([property]) => !property.startsWith('--'))
+      .map(([property, value]): [string, string[]] => [property, varNames(value)])
+      .filter(([, names]) => names.length > 0);
+
+  // Style rules that read tokens, in document order, with what they read.
+  const varRules = styleRules
+    .map((rule) => ({ selector: rule.selectorText, refs: varRefs(rule.style) }))
+    .filter((rule) => rule.refs.length > 0);
+  // `:scope` and `&` mean the element itself to element.matches but the root to querySelectorAll, so rules with them
+  // are still matched element by element, as they always were.
+  const isAnchored = (selector: string) => selector.includes(':scope') || selector.includes('&');
+  const anchoredRules = varRules.flatMap((rule, index) => (isAnchored(rule.selector) ? [index] : []));
+
+  // The rules each element matches, as indexes into varRules. Each rule finds its elements once: matching every rule
+  // against every element again for each region candidate took many minutes on a long design file with thousands of
+  // elements and rules (BASE-01). Built on first use and again after zoom is undone, since that writes style
+  // attributes a selector could read.
+  let ruleHits: Map<Element, number[]> | undefined;
+  function ruleHitsByElement(): Map<Element, number[]> {
+    if (ruleHits) return ruleHits;
+    const byElement = new Map<Element, number[]>();
+    varRules.forEach((rule, index) => {
+      if (isAnchored(rule.selector)) return;
+      let matched: NodeListOf<Element>;
+      try {
+        matched = document.querySelectorAll(rule.selector);
+      } catch {
+        return;
       }
-    };
-    for (const rule of styleRules) if (matchesSafely(element, rule.selectorText)) add(rule.style);
-    if (element instanceof HTMLElement || element instanceof SVGElement) add(element.style);
+      for (const element of matched) {
+        const hits = byElement.get(element);
+        if (hits) hits.push(index);
+        else byElement.set(element, [index]);
+      }
+    });
+    ruleHits = byElement;
+    return byElement;
+  }
+
+  // The token references an element gets, in rule order so a later rule wins, then its own style attribute.
+  function tokenRefsOf(element: Element): Record<string, string[]> {
+    const anchoredHits = anchoredRules.filter((index) => matchesSafely(element, varRules[index].selector));
+    const hits = [...(ruleHitsByElement().get(element) ?? []), ...anchoredHits].sort((left, right) => left - right);
+    const refs: Record<string, string[]> = {};
+    for (const index of hits) for (const [property, names] of varRules[index].refs) refs[property] = names;
+    if (element instanceof HTMLElement || element instanceof SVGElement) {
+      for (const [property, names] of varRefs(element.style)) refs[property] = names;
+    }
     return refs;
   }
 
@@ -224,6 +264,7 @@ export function inspectPage(input: PageInput): PageInspection {
     for (const element of [...document.querySelectorAll('*')]) {
       if (parseFloat(getComputedStyle(element).zoom || '1') !== 1 && (element instanceof HTMLElement || element instanceof SVGElement)) {
         element.style.setProperty('zoom', '1', 'important');
+        ruleHits = undefined;
       }
     }
     for (const { element, painted } of shown) {
