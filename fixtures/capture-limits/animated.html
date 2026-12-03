@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>움직이는 시안</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: sans-serif;
+      }
+      /* A bar that grows once after a short wait and stays grown. */
+      .bar {
+        display: block;
+        width: 120px;
+        height: 8px;
+        background: #333333;
+        animation: grow 3s ease-out 0.4s both;
+      }
+      @keyframes grow {
+        from {
+          width: 0;
+        }
+        to {
+          width: 120px;
+        }
+      }
+      /* A mark that pulses for as long as the page is open. */
+      .pulse {
+        display: inline-block;
+        width: 20px;
+        height: 20px;
+        background: #666666;
+        animation: pulse 0.8s linear infinite;
+      }
+      /* A short animation whose end starts a slow transition on another element. */
+      .flash {
+        display: block;
+        width: 20px;
+        height: 4px;
+        background: #999999;
+        animation: flash 0.2s linear;
+      }
+      @keyframes flash {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+      .follow {
+        display: block;
+        width: 10px;
+        height: 4px;
+        background: #555555;
+        transition: width 5s linear;
+      }
+      .follow.open {
+        width: 200px;
+      }
+      @keyframes pulse {
+        from {
+          transform: scale(1);
+        }
+        to {
+          transform: scale(1.5);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main id="screen">
+      <p>재생 중</p>
+      <span id="bar" class="bar"></span>
+      <span id="pulse" class="pulse"></span>
+      <span id="flash" class="flash"></span>
+      <span id="follow" class="follow"></span>
+    </main>
+    <script>
+      document.getElementById('flash').addEventListener('animationend', () => {
+        document.getElementById('follow').classList.add('open');
+      });
+    </script>
+  </body>
+</html>

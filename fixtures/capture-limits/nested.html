@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>중첩 규칙 시안</title>
+    <style>
+      :root {
+        --tone-main: #222222;
+        --tone-line: #888888;
+        --tone-mark: #444444;
+        --size-body: 14px;
+      }
+      body {
+        margin: 0;
+        font-family: sans-serif;
+      }
+      /* The root only: no element on the screen reads this. */
+      :scope {
+        outline-color: var(--tone-line);
+      }
+      .panel {
+        & .cell {
+          color: var(--tone-main);
+        }
+        .note {
+          font-size: var(--size-body);
+        }
+        &.active {
+          border-color: var(--tone-mark);
+        }
+        [data-kind="a&b"] {
+          background-color: var(--tone-mark);
+        }
+      }
+      /* Conditions this page never meets: their rules apply to nothing, but their tokens are still declared. */
+      @media (max-width: 1px) {
+        :root {
+          --tone-main: #000000;
+        }
+        .panel .note {
+          color: var(--tone-line);
+        }
+      }
+      @supports (display: no-such-value) {
+        .panel .cell {
+          border-color: var(--tone-line);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main id="screen">
+      <section id="panel" class="panel active">
+        <span id="inside" class="cell">안쪽 칸</span>
+        <p id="note" class="note">안쪽 설명</p>
+        <span id="amp" data-kind="a&amp;b">표시</span>
+      </section>
+      <section id="other">
+        <span id="outside" class="cell">바깥 칸</span>
+        <p id="loose" class="note">바깥 설명</p>
+      </section>
+    </main>
+  </body>
+</html>

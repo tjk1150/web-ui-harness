@@ -195,6 +195,37 @@ describe('시안 재기의 한계 고침(BASE-01)', { skip: fixtureSkip }, () =>
     assert.ok(elapsed < 8000, `${Math.round(elapsed)}ms 걸렸습니다`);
   });
 
+  test('끝이 있는 애니메이션은 끝난 상태로, 끝없이 도는 것은 시작 상태로 멈춰 재고 경고한다(D-045)', async () => {
+    const first = await capture('animated.html', '#screen');
+    assert.deepEqual(byId(first, 'bar').box, { width: 120, height: 8 });
+    assert.equal(byId(first, 'pulse').rendered, undefined);
+    // The flash ends and starts a five-second transition; that one is stopped at its end too.
+    assert.deepEqual(byId(first, 'follow').box, { width: 200, height: 4 });
+    assert.ok(first.warnings.some((warning) => /애니메이션이 걸린 요소가 3개.*끝없이 도는 것이 걸린 1개/.test(warning)), first.warnings.join('\n'));
+    const again = await capture('animated.html', '#screen');
+    assert.deepEqual(again.warnings, first.warnings);
+    assert.deepEqual(
+      again.elements.map((element) => [element.selector, element.box, element.rendered]),
+      first.elements.map((element) => [element.selector, element.box, element.rendered]),
+    );
+  });
+
+  test('중첩 규칙의 토큰 쓰임은 부모 선택자와 합쳐 브라우저가 적용하는 요소에만 적는다(D-046)', async () => {
+    const result = await capture('nested.html', '#screen');
+    assert.deepEqual(byId(result, 'inside').tokenRefs, { color: ['--tone-main'] });
+    assert.deepEqual(byId(result, 'outside').tokenRefs, {});
+    assert.deepEqual(byId(result, 'note').tokenRefs, { 'font-size': ['--size-body'] });
+    assert.deepEqual(byId(result, 'loose').tokenRefs, {});
+    assert.deepEqual(byId(result, 'panel').tokenRefs, { 'border-color': ['--tone-mark'] });
+    assert.deepEqual(byId(result, 'amp').tokenRefs, { 'background-color': ['--tone-mark'] });
+    // Rules under a media or supports condition the page does not meet apply to nothing; their tokens stay declared.
+    const toneMain = result.tokens.find((token) => token.name === '--tone-main');
+    assert.equal(toneMain?.declarations.length, 2);
+    assert.equal(toneMain?.declared, '#222222');
+    // The top-level :scope rule applies to the root only, which is not on the screen.
+    assert.ok(result.elements.every((element) => element.tokenRefs['outline-color'] === undefined));
+  });
+
   // The static server runs in this process, so the command must run without blocking it.
   test('capture 명령은 상태 하나라도 실패하면 아무 기록도 쓰지 않는다', async () => {
     const root = mkdtempSync(join(tmpdir(), 'uih-states-'));
