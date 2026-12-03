@@ -134,3 +134,23 @@ export function loadConfig(projectRoot: string): HarnessConfig {
   if (problems.length > 0) throw new FormatError('설정 파일을 읽을 수 없습니다.', problems);
   return value as HarnessConfig;
 }
+
+function sameUrl(left: string, right: string): boolean {
+  try {
+    return new URL(left).href === new URL(right).href;
+  } catch {
+    return left === right;
+  }
+}
+
+// The proposal should be measured from the design the config names (BASE-01). A different address can be deliberate,
+// as when the configured page holds only pictures and the values come from another page on the same server, so this
+// only warns. Returns undefined when the config is missing or has no design url: validate does not check the config.
+export function designUrlWarning(proposal: unknown, projectRoot: string): string | undefined {
+  const problems: FormatProblem[] = [];
+  const config = readJsonFile(join(projectRoot, CONFIG_PATH), CONFIG_PATH, problems);
+  const configUrl = isRecord(config) && isRecord(config.design) ? config.design.url : undefined;
+  const proposalUrl = isRecord(proposal) && isRecord(proposal.design) ? proposal.design.url : undefined;
+  if (!isNonEmptyString(configUrl) || !isNonEmptyString(proposalUrl) || sameUrl(configUrl, proposalUrl)) return undefined;
+  return `제안의 design.url(${proposalUrl}) 이 ${CONFIG_PATH} 의 design.url(${configUrl}) 과 다릅니다. 설정의 시안에서 잰 값인지 확인하세요(BASE-01)`;
+}
