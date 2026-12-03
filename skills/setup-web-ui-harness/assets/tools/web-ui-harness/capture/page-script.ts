@@ -130,11 +130,11 @@ export function inspectPage(input: PageInput): PageInspection {
   }
   const isControl = (element: Element) => element.matches(options.controlSelector) || buttonSignals(element).length > 0;
 
-  // The size in the same CSS px as the computed style: transform and zoom change the painted box only (BASE-01).
-  function layoutSize(element: Element, painted: DOMRect): Size {
-    if (!(element instanceof HTMLElement)) return { width: round(painted.width), height: round(painted.height) };
+  // The border-box size from the computed width and height, or undefined when they are not px (inline boxes, SVG).
+  function computedSize(element: Element): Size | undefined {
+    if (!(element instanceof HTMLElement)) return undefined;
     const computed = getComputedStyle(element);
-    if (!computed.width.endsWith('px') || !computed.height.endsWith('px')) return { width: element.offsetWidth, height: element.offsetHeight };
+    if (!computed.width.endsWith('px') || !computed.height.endsWith('px')) return undefined;
     const sum = (properties: string[]) => properties.reduce((total, property) => total + parseFloat(computed.getPropertyValue(property) || '0'), 0);
     const extra = computed.boxSizing === 'border-box'
       ? { width: 0, height: 0 }
@@ -142,7 +142,28 @@ export function inspectPage(input: PageInput): PageInspection {
           width: sum(['padding-left', 'padding-right', 'border-left-width', 'border-right-width']),
           height: sum(['padding-top', 'padding-bottom', 'border-top-width', 'border-bottom-width']),
         };
-    return { width: round(parseFloat(computed.width) + extra.width), height: round(parseFloat(computed.height) + extra.height) };
+    return { width: parseFloat(computed.width) + extra.width, height: parseFloat(computed.height) + extra.height };
+  }
+
+  // The transform scale an element is drawn at: painted over computed size of the nearest ancestor that has px sizes.
+  function scaleOf(element: Element): { x: number; y: number } {
+    for (let current = element.parentElement; current; current = current.parentElement) {
+      const size = computedSize(current);
+      const painted = current.getBoundingClientRect();
+      if (size && size.width > 0 && size.height > 0 && painted.width > 0 && painted.height > 0) {
+        return { x: painted.width / size.width, y: painted.height / size.height };
+      }
+    }
+    return { x: 1, y: 1 };
+  }
+
+  // The size in the same CSS px as the computed style: transform changes the painted box only, and zoom is undone
+  // before measuring (BASE-01). Boxes without px sizes take the painted size over the scale, keeping fractions.
+  function layoutSize(element: Element, painted: DOMRect): Size {
+    const size = computedSize(element);
+    if (size) return { width: round(size.width), height: round(size.height) };
+    const scale = scaleOf(element);
+    return { width: round(painted.width / scale.x), height: round(painted.height / scale.y) };
   }
 
   function evidenceOf(region: Element): RegionCandidate['evidence'] {
@@ -183,6 +204,8 @@ export function inspectPage(input: PageInput): PageInspection {
     const screen = document.querySelector(screenSelector);
     measurement = { found: screen !== null, elements: [], unmeasurable: [] };
     const camel = (property: string) => property.replace(/-([a-z])/g, (_match, letter: string) => letter.toUpperCase());
+    // First pass: what is shown, with its painted box while zoom still applies.
+    const shown: { element: Element; painted: DOMRect }[] = [];
     const visit = (element: Element) => {
       if (ignored.has(tagOf(element))) return;
       const computed = getComputedStyle(element);
@@ -192,33 +215,43 @@ export function inspectPage(input: PageInput): PageInspection {
         return;
       }
       const painted = element.getBoundingClientRect();
-      if (painted.width > 0 && painted.height > 0) {
-        const box = layoutSize(element, painted);
-        const scaled =
-          Math.abs(painted.width - box.width) > options.sizeTolerancePx || Math.abs(painted.height - box.height) > options.sizeTolerancePx;
-        const tokenRefs = tokenRefsOf(element);
-        const usedTokens = [...new Set(Object.values(tokenRefs).flat())];
-        measurement!.elements.push({
-          selector: cssPath(element),
-          tag: tagOf(element),
-          classes: [...element.classList],
-          text: [...element.childNodes]
-            .filter((node) => node.nodeType === Node.TEXT_NODE)
-            .map((node) => node.textContent ?? '')
-            .join(' ')
-            .replace(/\s+/g, ' ')
-            .trim(),
-          box,
-          ...(scaled ? { rendered: { width: round(painted.width), height: round(painted.height) } } : {}),
-          style: Object.fromEntries(options.styleProperties.map((property) => [camel(property), computed.getPropertyValue(property)])),
-          tokenRefs,
-          tokenValues: Object.fromEntries(usedTokens.map((name) => [name, computed.getPropertyValue(name).trim()])),
-          buttonSignals: buttonSignals(element),
-        });
-      }
+      if (painted.width > 0 && painted.height > 0) shown.push({ element, painted });
       for (const child of [...element.children]) visit(child);
     };
     if (screen) visit(screen);
+    // Zoom lays the page out again from shrunk fonts, so a "normal" line can differ by a pixel. Undoing it measures the
+    // design before zoom, like transform, which never changes layout (BASE-01). The page is closed after this pass.
+    for (const element of [...document.querySelectorAll('*')]) {
+      if (parseFloat(getComputedStyle(element).zoom || '1') !== 1 && (element instanceof HTMLElement || element instanceof SVGElement)) {
+        element.style.setProperty('zoom', '1', 'important');
+      }
+    }
+    for (const { element, painted } of shown) {
+      const computed = getComputedStyle(element);
+      // The painted box once zoom is undone, divided by the transform scale; `painted` keeps what the page showed.
+      const box = layoutSize(element, element.getBoundingClientRect());
+      const scaled =
+        Math.abs(painted.width - box.width) > options.sizeTolerancePx || Math.abs(painted.height - box.height) > options.sizeTolerancePx;
+      const tokenRefs = tokenRefsOf(element);
+      const usedTokens = [...new Set(Object.values(tokenRefs).flat())];
+      measurement!.elements.push({
+        selector: cssPath(element),
+        tag: tagOf(element),
+        classes: [...element.classList],
+        text: [...element.childNodes]
+          .filter((node) => node.nodeType === Node.TEXT_NODE)
+          .map((node) => node.textContent ?? '')
+          .join(' ')
+          .replace(/\s+/g, ' ')
+          .trim(),
+        box,
+        ...(scaled ? { rendered: { width: round(painted.width), height: round(painted.height) } } : {}),
+        style: Object.fromEntries(options.styleProperties.map((property) => [camel(property), computed.getPropertyValue(property)])),
+        tokenRefs,
+        tokenValues: Object.fromEntries(usedTokens.map((name) => [name, computed.getPropertyValue(name).trim()])),
+        buttonSignals: buttonSignals(element),
+      });
+    }
   }
 
   return { regions, tokens, warnings, measurement };

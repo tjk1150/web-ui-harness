@@ -13,9 +13,16 @@ export async function measureScreenInPage(input: MeasureInput): Promise<ScreenMe
       frame.addEventListener('error', () => reject(new Error('화면을 볼 너비 창에서 열 수 없습니다')), { once: true });
       frame.src = location.href;
     });
-    const view = frame.contentWindow as Window;
+    const view = frame.contentWindow as Window & typeof globalThis;
     const doc = frame.contentDocument as Document;
     await doc.fonts.ready;
+    // Zoom lays the screen out again from shrunk fonts. This frame is a throwaway copy, so zoom is undone and every
+    // length is the one the styles declare, as transform never changes layout (CHECK-02, CHECK-06).
+    for (const element of [...doc.querySelectorAll('*')]) {
+      if (parseFloat(view.getComputedStyle(element).zoom || '1') !== 1 && (element instanceof view.HTMLElement || element instanceof view.SVGElement)) {
+        element.style.setProperty('zoom', '1', 'important');
+      }
+    }
 
     const ignored = new Set(input.ignoredTags);
     const tagOf = (element: Element) => element.tagName.toLowerCase();
@@ -40,20 +47,45 @@ export async function measureScreenInPage(input: MeasureInput): Promise<ScreenMe
         0,
       );
 
-    // The border-box height in the same CSS px as the computed style. getBoundingClientRect gives the painted height,
-    // which transform and zoom shrink or grow while padding and font size stay as declared (CHECK-02, CHECK-06).
-    function layoutHeight(element: Element, computed: CSSStyleDeclaration): number {
-      // The screen lives in the iframe, so its elements are instances of the frame's HTMLElement.
-      if (!(element instanceof (view as Window & typeof globalThis).HTMLElement)) return element.getBoundingClientRect().height;
-      if (!computed.height.endsWith('px')) return (element as HTMLElement).offsetHeight;
+    // The border-box height from the computed height, or undefined when it is not px (inline boxes, SVG). The screen
+    // lives in the iframe, so its elements are instances of the frame's HTMLElement.
+    function computedHeight(element: Element): number | undefined {
+      if (!(element instanceof view.HTMLElement)) return undefined;
+      const computed = view.getComputedStyle(element);
+      if (!computed.height.endsWith('px')) return undefined;
       return parseFloat(computed.height) + (computed.boxSizing === 'border-box' ? 0 : verticalSpacing(computed));
     }
 
-    // A "normal" line height has no number, so one line of content is measured instead.
+    // The vertical transform scale an element is drawn at: painted over computed height of the nearest ancestor with one.
+    function scaleOf(element: Element): number {
+      for (let current = element.parentElement; current; current = current.parentElement) {
+        const height = computedHeight(current);
+        const painted = current.getBoundingClientRect().height;
+        if (height && height > 0 && painted > 0) return painted / height;
+      }
+      return 1;
+    }
+
+    // The height in the same CSS px as the computed style. getBoundingClientRect gives the painted height, which
+    // transform shrinks or grows while padding and font size stay as declared, so it is divided by the scale and keeps
+    // its fractions (CHECK-02, CHECK-06).
+    function layoutHeight(element: Element): number {
+      return computedHeight(element) ?? element.getBoundingClientRect().height / scaleOf(element);
+    }
+
+    // A "normal" line height has no number. One line of the element's own font is laid out in a hidden probe, so text
+    // that wraps still gives one line. Elements that cannot hold the probe (SVG text) fall back to their own height.
     function lineHeightOf(element: Element, computed: CSSStyleDeclaration): number {
       const declared = parseFloat(computed.lineHeight);
       if (Number.isFinite(declared)) return px(computed.lineHeight);
-      return Math.round((layoutHeight(element, computed) - verticalSpacing(computed)) * 1000) / 1000;
+      const probe = doc.createElement('div');
+      probe.textContent = (element.textContent ?? '').trim().slice(0, 1) || 'x';
+      probe.style.cssText = 'position:absolute;visibility:hidden;display:block;white-space:nowrap;line-height:normal;margin:0;padding:0;border:0;left:0;top:0';
+      element.appendChild(probe);
+      const probed = view.getComputedStyle(probe).height;
+      probe.remove();
+      if (probed.endsWith('px')) return px(probed);
+      return Math.round((layoutHeight(element) - verticalSpacing(computed)) * 1000) / 1000;
     }
 
     const roleOf = (element: Element) => element.closest(`[${input.roleAttribute}]`)?.getAttribute(input.roleAttribute) ?? null;
@@ -88,7 +120,7 @@ export async function measureScreenInPage(input: MeasureInput): Promise<ScreenMe
           size: element.getAttribute(input.sizeAttribute),
           variant: element.getAttribute(input.variantAttribute),
           role: roleOf(element),
-          height: Math.round(layoutHeight(element, computed) * 1000) / 1000,
+          height: Math.round(layoutHeight(element) * 1000) / 1000,
           paddingTop: px(computed.paddingTop),
           paddingBottom: px(computed.paddingBottom),
           paddingLeft: px(computed.paddingLeft),
