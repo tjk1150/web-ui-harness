@@ -81,4 +81,5 @@ node tools/kb/rag-chain.mjs
 | D-027 | 발견 접두어 AK. `project.config.json` 과 [발견 목록](../baseline/findings.md) |
 | D-030 | 특정 프로젝트와 소유자 시안의 이름·값을 저장소에 적지 않는다. `CLAUDE.md` 의 지킬 조건 |
 | D-042 | concept-to-spec 의 제품 결정은 concept-to-spec 저장소에 적는다. [열린 질문](../open-questions.md)의 Q-01 |
+| D-044 | 라이선스 MIT. 저장소 뿌리의 [LICENSE](../../LICENSE) 와 Ariakit 고지 파일 `reference/ariakit/LICENSE-ariakit` |
 | D-043 | Ariakit 발견의 처리. [발견 목록](../baseline/findings.md)의 처리 칸 |

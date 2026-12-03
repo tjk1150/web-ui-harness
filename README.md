@@ -445,7 +445,8 @@ Ariakit 정답지는 `ariakit/ariakit` 저장소의 커밋 `9942001` 을 읽고 
 - `@ariakit/react` 와 `@ariakit/tailwind` 는 MIT 라이선스다.
 - 라이선스 파일이 없거나 독점인 부분(`packages/ariakit-ui`, `examples`, `app` 의 문서와 시험)은 글과 코드를 옮기지 않고, 읽은 사실과 공식을 우리 말과 우리 코드로 다시 썼다. 버튼 동작 시험도 다시 쓴 것이다.
 
-이 저장소 자체의 라이선스는 아직 정하지 않았다. 라이선스 파일이 없다.
+이 저장소는 [MIT 라이선스](LICENSE)다(D-044). Ariakit 의 MIT 부분에서 가져온 것의 저작권 고지는
+`skills/setup-web-ui-harness/assets/tools/web-ui-harness/reference/ariakit/LICENSE-ariakit` 에 있다.
 
 ## 이 저장소를 고치는 사람용
 

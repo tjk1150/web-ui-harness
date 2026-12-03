@@ -1,6 +1,7 @@
 {
   "name": "ui-harness-engineering",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=22.18.0"
