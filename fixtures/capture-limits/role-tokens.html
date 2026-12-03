@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>역할 토큰 이름이 여러 꼴인 시안</title>
+    <style>
+      :root {
+        --fs-heading: 22px;
+        --font-size-body: 15px;
+        --size-15: 15px;
+        --text-title: 20px;
+        --fs-doc: 15px;
+        --color-ink: #1f2330;
+      }
+      body { margin: 0; font-family: sans-serif; }
+      .doc p { font-size: var(--fs-doc); line-height: 24px; }
+      #screen { width: 360px; color: var(--color-ink); }
+      .heading { font-size: var(--fs-heading); line-height: 30px; }
+      .body { font: 400 var(--font-size-body) / 24px sans-serif; }
+      .meta { font-size: var(--size-15); line-height: 20px; }
+      .title { font-size: var(--text-title); line-height: 28px; }
+    </style>
+  </head>
+  <body>
+    <section class="doc"><p>설명 문서의 글은 따로 토큰을 쓴다.</p></section>
+    <section id="screen">
+      <h2 class="heading">받은 편지</h2>
+      <h3 class="title">오늘</h3>
+      <p class="body">새 편지가 세 통 있다.</p>
+      <span class="meta">방금 전</span>
+    </section>
+  </body>
+</html>

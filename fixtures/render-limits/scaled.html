@@ -9,19 +9,30 @@
       .btn { box-sizing: border-box; height: 40px; padding: 10px 16px; border: 0; font-size: 15px; line-height: 20px; }
       .scaled { transform: scale(0.5); transform-origin: 0 0; }
       .zoomed { zoom: 0.5; }
+      .inline-btn { font-size: 15.3px; line-height: normal; padding: 2.3px 6px; }
+      .normal-btn { padding: 10px 16px; border: 0; font-size: 15px; line-height: normal; }
+      .wrapped { width: 40px; }
     </style>
   </head>
   <body>
     <main id="screen">
       <p class="text" id="plain-text" data-uih-role="body">본문</p>
+      <p class="text wrapped" id="wrapped-text" data-uih-role="body">본문 본문 본문 본문</p>
+      <span class="inline-btn" id="plain-inline-btn" role="button" data-uih-part="button">보내기</span>
+      <button class="normal-btn" id="plain-normal-btn" type="button" data-uih-part="button">열기</button>
+      <svg id="plain-svg" role="button" data-uih-part="button" width="80" height="40"><rect width="80" height="40" /></svg>
       <button class="btn" id="plain-btn" type="button" data-uih-part="button" data-uih-size="md" data-uih-variant="primary">저장</button>
       <div class="scaled">
         <p class="text" id="scaled-text" data-uih-role="body">본문</p>
         <button class="btn" id="scaled-btn" type="button" data-uih-part="button" data-uih-size="md" data-uih-variant="primary">저장</button>
+        <span class="inline-btn" id="scaled-inline-btn" role="button" data-uih-part="button">보내기</span>
+        <svg id="scaled-svg" role="button" data-uih-part="button" width="80" height="40"><rect width="80" height="40" /></svg>
       </div>
       <div class="zoomed">
         <p class="text" id="zoomed-text" data-uih-role="body">본문</p>
         <button class="btn" id="zoomed-btn" type="button" data-uih-part="button" data-uih-size="md" data-uih-variant="primary">저장</button>
+        <span class="inline-btn" id="zoomed-inline-btn" role="button" data-uih-part="button">보내기</span>
+        <button class="normal-btn" id="zoomed-normal-btn" type="button" data-uih-part="button">열기</button>
       </div>
     </main>
   </body>

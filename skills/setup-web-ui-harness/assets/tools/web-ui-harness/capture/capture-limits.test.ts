@@ -1,6 +1,10 @@
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { execFile } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
 import { openBrowser } from '../browser/select.utils.ts';
@@ -10,6 +14,7 @@ import { captureDesign } from './capture.ts';
 
 // Synthetic designs that reproduce the limits found when a real design was measured (wave 7). Each page holds one case.
 const fixtureRoot = fileURLToPath(new URL('../../../../../../fixtures/capture-limits', import.meta.url));
+const entry = fileURLToPath(new URL('../cli/index.mjs', import.meta.url));
 const fixtureSkip = existsSync(fixtureRoot) ? false : '하네스 저장소의 fixtures/capture-limits 가 없어 재기 한계 시험을 건너뜁니다';
 
 function byId(result: CaptureResult, id: string): MeasuredElement {
@@ -40,13 +45,70 @@ describe('시안 재기의 한계 고침(BASE-01)', { skip: fixtureSkip }, () =>
     assert.equal(scaled.box.height, 56);
     assert.equal(scaled.rendered?.height, 28);
     const zoomed = byId(result, 'zoomed-btn');
-    assert.ok(Math.abs(zoomed.box.height - 56) <= 0.5, JSON.stringify(zoomed.box));
+    assert.equal(zoomed.box.height, 56);
     assert.ok(zoomed.rendered && Math.abs(zoomed.rendered.height - 28) <= 0.5, JSON.stringify(zoomed.rendered));
     const plain = byId(result, 'plain-btn');
     assert.equal(plain.box.height, 56);
     assert.equal(plain.rendered, undefined);
-    // The two wrappers and the two buttons inside them are painted at half size.
-    assert.ok(result.warnings.some((warning) => warning.includes('배율') && warning.includes('4개')), result.warnings.join('\n'));
+    // The two wrappers and the button and inline text inside each are painted at half size. Without zoom the zoomed
+    // wrapper takes its full height, so the screen holding it is taller than the page shows: seven in all.
+    assert.ok(result.warnings.some((warning) => warning.includes('배율') && warning.includes('7개')), result.warnings.join('\n'));
+  });
+
+  test('inline 요소의 크기는 정수로 깎지 않고, transform 이나 zoom 과 상관없이 같은 값으로 적는다', async () => {
+    const result = await capture('scaled.html');
+    const plain = byId(result, 'plain-inline');
+    assert.notEqual(plain.box.width, Math.round(plain.box.width), JSON.stringify(plain.box));
+    for (const id of ['scaled-inline', 'zoomed-inline']) {
+      const other = byId(result, id);
+      assert.ok(
+        Math.abs(other.box.width - plain.box.width) <= 0.01 && Math.abs(other.box.height - plain.box.height) <= 0.01,
+        `${id}: ${JSON.stringify(other.box)} 이 ${JSON.stringify(plain.box)} 와 다릅니다`,
+      );
+    }
+  });
+
+  test('화면의 font-size 나 font 선언이 읽는 토큰도 이름에서 크기 앞 마디를 떼어 역할 후보로 낸다', async () => {
+    const result = await capture('role-tokens.html');
+    assert.equal(result.screen.selector, '#screen');
+    const role = (name: string) => result.tokens.find((token) => token.name === name)?.roleCandidate;
+    assert.equal(role('--fs-heading'), 'heading');
+    assert.equal(role('--font-size-body'), 'body');
+    assert.equal(role('--text-title'), 'title');
+    // Only a number is left once "size" is taken off.
+    assert.equal(role('--size-15'), null);
+    // Read only by the explanation, outside the screen.
+    assert.equal(role('--fs-doc'), null);
+    assert.equal(role('--color-ink'), null);
+  });
+
+  test('상태의 동작을 한 뒤 숨겨진 화면을 재고, 기록에 상태 이름을 적는다', async () => {
+    const plain = await capture('states.html');
+    assert.equal(plain.state, null);
+    assert.ok(!plain.elements.some((element) => element.text === '이름 바꾸기'));
+    const browser = await openBrowser('playwright');
+    try {
+      const url = `${server.url}/states.html`;
+      const menu = await captureDesign(browser, url, { state: { name: 'menu-open', actions: [{ click: '#menu-button' }] } });
+      assert.equal(menu.state, 'menu-open');
+      assert.ok(menu.elements.some((element) => element.text === '이름 바꾸기'));
+      const dialog = await captureDesign(browser, url, {
+        state: { name: 'dialog', actions: [{ setAttribute: '#dialog', name: 'data-open', value: '' }, { addClass: '#screen', class: 'dimmed' }] },
+      });
+      assert.ok(dialog.elements.some((element) => element.text === '삭제할까요?'));
+      assert.equal(byId(dialog, 'screen').style.backgroundColor, 'rgb(238, 238, 238)');
+      // A later action may point at what an earlier one opened.
+      const chained = await captureDesign(browser, url, {
+        state: { name: 'menu-item', actions: [{ click: '#menu-button' }, { addClass: '.menu.open .menu-item', class: 'picked' }] },
+      });
+      assert.ok(chained.elements.some((element) => element.text === '이름 바꾸기' && element.classes.includes('picked')));
+      await assert.rejects(
+        captureDesign(browser, url, { state: { name: 'broken', actions: [{ click: '#nope' }] } }),
+        /broken.*#nope|#nope.*broken/,
+      );
+    } finally {
+      await browser.close();
+    }
   });
 
   test('span 으로 만든 버튼도 버튼 후보로 적고, 요소마다 클래스 이름을 적는다', async () => {
@@ -118,5 +180,20 @@ describe('시안 재기의 한계 고침(BASE-01)', { skip: fixtureSkip }, () =>
     assert.equal(label.count, 2);
     assert.deepEqual(label.selectors, ['#light-btn', '#dark-btn']);
     assert.deepEqual(label.tokens, ['--text-label']);
+  });
+
+  // The static server runs in this process, so the command must run without blocking it.
+  test('capture 명령은 설정의 시안 주소면 기본 상태와 설정의 상태마다 따로 기록한다', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'uih-states-'));
+    mkdirSync(join(root, 'ui-harness'));
+    const url = `${server.url}/states.html`;
+    const config = { design: { url, states: [{ name: 'menu-open', actions: [{ click: '#menu-button' }] }] } };
+    writeFileSync(join(root, 'ui-harness/config.json'), JSON.stringify(config));
+    const result = await promisify(execFile)(process.execPath, [entry, 'capture', url, '--browser', 'playwright'], { cwd: root, encoding: 'utf8' });
+    const read = (name: string) => JSON.parse(readFileSync(join(root, 'ui-harness/capture', name), 'utf8')) as CaptureResult;
+    assert.equal(read('states.json').state, null);
+    assert.equal(read('states.menu-open.json').state, 'menu-open');
+    assert.ok(read('states.menu-open.json').elements.some((element) => element.text === '이름 바꾸기'));
+    assert.match(result.stdout, /states\.menu-open\.json/);
   });
 });

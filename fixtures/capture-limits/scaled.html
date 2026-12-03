@@ -10,6 +10,7 @@
       #screen { width: 640px; color: var(--gray-900); }
       .preview { transform: scale(0.5); transform-origin: 0 0; }
       .zoomed { zoom: 0.5; }
+      .inline { font-size: 15.3px; line-height: normal; padding: 0.3px 0; letter-spacing: 0.37px; }
       .btn {
         display: inline-flex; align-items: center; box-sizing: border-box; height: var(--button-height);
         padding: 0 12px; border: 0; background: var(--button-bg); color: var(--button-fg);
@@ -22,9 +23,9 @@
       <p>이 문서는 화면 미리보기를 절반 크기로 줄여 보여 준다. 줄인 크기는 시안의 값이 아니다.</p>
     </section>
     <section id="screen">
-      <div class="preview"><span class="btn" id="scaled-btn">저장</span></div>
-      <div class="zoomed"><span class="btn" id="zoomed-btn">취소</span></div>
-      <span class="btn" id="plain-btn">닫기</span>
+      <div class="preview"><span class="btn" id="scaled-btn">저장</span> <span class="inline" id="scaled-inline">보조 설명</span></div>
+      <div class="zoomed"><span class="btn" id="zoomed-btn">취소</span> <span class="inline" id="zoomed-inline">보조 설명</span></div>
+      <span class="btn" id="plain-btn">닫기</span> <span class="inline" id="plain-inline">보조 설명</span>
     </section>
   </body>
 </html>

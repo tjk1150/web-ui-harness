@@ -122,3 +122,32 @@ describe('설정 파일의 층 표(CHECK-04)', () => {
     assert.deepEqual(checkConfigShape(template, 'config.json'), []);
   });
 });
+
+describe('설정의 시안 상태 목록(BASE-01)', () => {
+  const withStates = (states: unknown) => ({ ...validConfig(), design: { url: 'http://localhost:4173/design.html', states } });
+  const fields = (states: unknown) => checkConfigShape(withStates(states)).map((problem) => problem.field);
+
+  test('이름과 누르기, 클래스 더하기, 속성 주기 동작을 받는다', () => {
+    const states = [
+      { name: 'menu-open', actions: [{ click: '#menu-button' }] },
+      { name: '대화상자', actions: [{ setAttribute: '#dialog', name: 'data-open', value: '' }, { addClass: 'body', class: 'dimmed' }] },
+    ];
+    assert.deepEqual(checkConfigShape(withStates(states)), []);
+  });
+
+  test('상태가 없는 설정도 그대로 받는다', () => {
+    assert.deepEqual(checkConfigShape(validConfig()), []);
+  });
+
+  test('파일 이름에 쓸 수 없는 이름과 같은 이름은 오류다', () => {
+    assert.deepEqual(fields([{ name: 'a/b', actions: [{ click: 'x' }] }]), ['design.states[0].name']);
+    assert.deepEqual(fields([{ name: 'a', actions: [{ click: 'x' }] }, { name: 'a', actions: [{ click: 'y' }] }]), ['design.states[1].name']);
+  });
+
+  test('동작이 없거나 모르는 동작, 빠진 칸은 오류다', () => {
+    assert.deepEqual(fields([{ name: 'a', actions: [] }]), ['design.states[0].actions']);
+    assert.deepEqual(fields([{ name: 'a', actions: [{ script: 'alert(1)' }] }]), ['design.states[0].actions[0]']);
+    assert.deepEqual(fields([{ name: 'a', actions: [{ addClass: 'body' }] }]), ['design.states[0].actions[0].class']);
+    assert.deepEqual(fields([{ name: 'a', actions: [{ setAttribute: '#x', name: 'open' }] }]), ['design.states[0].actions[0].value']);
+  });
+});

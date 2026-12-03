@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>숨겨진 화면이 있는 시안</title>
+    <style>
+      :root { --text-label: 15px; --menu-bg: #ffffff; }
+      body { margin: 0; font-family: sans-serif; }
+      .doc p { font-size: 15px; line-height: 24px; }
+      #screen { width: 360px; color: #1f2330; }
+      .menu-button { height: 40px; padding: 10px 16px; font-size: var(--text-label); line-height: 20px; }
+      .menu { display: none; background: var(--menu-bg); }
+      .menu.open { display: block; }
+      .menu-item { font-size: var(--text-label); line-height: 20px; }
+      .dialog { display: none; }
+      .dialog[data-open] { display: block; }
+      #screen.dimmed { background: #eeeeee; }
+    </style>
+  </head>
+  <body>
+    <section class="doc"><p>메뉴와 대화 상자는 처음에 숨어 있다.</p></section>
+    <section id="screen">
+      <button class="menu-button" id="menu-button" type="button">메뉴</button>
+      <ul class="menu" id="menu"><li class="menu-item">이름 바꾸기</li></ul>
+      <div class="dialog" id="dialog"><p class="menu-item">삭제할까요?</p></div>
+    </section>
+    <script>
+      document.getElementById('menu-button').addEventListener('click', () => document.getElementById('menu').classList.add('open'));
+    </script>
+  </body>
+</html>
