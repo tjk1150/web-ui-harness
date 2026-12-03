@@ -129,6 +129,18 @@ describe('승인 명령: 승인 화면의 내용(BASE-02, CHECK-01)', () => {
     assert.match(session.out.join(''), /k_py/);
   });
 
+  test('세로 여백이 0 인 고정 높이 버튼에 세로 여백 관계를 쓰면 계약 계산에 경고를 보인다', async () => {
+    const base = cleanProposal();
+    const proposal: Baseline = {
+      ...base,
+      relations: [{ ref: 'button/padding-block', evidence: ['x'] }],
+      buttons: base.buttons.map((item) => ({ ...item, height: 56, paddingBlock: 0 })),
+    };
+    const session = startSession({ proposal, answers: ['아니오'] });
+    await runApprove(session.deps);
+    assert.match(session.out.join(''), /경고: .*k_py/);
+  });
+
   test('형식이 틀린 제안은 승인 화면 앞에서 1 로 끝난다', async () => {
     const session = startSession({ proposal: { ...cleanProposal(), roles: [] }, answers: [] });
     assert.equal(await runApprove(session.deps), 1);

@@ -167,6 +167,35 @@ describe('계약 계산: 관계 충돌(REF-01)', () => {
   });
 });
 
+describe('계약 계산: 뜻 없는 계수 경고(REF-01)', () => {
+  // A fixed-height button: 56px tall, no vertical padding. k_py = 0 fits it without a conflict.
+  function fixedHeight(): Baseline {
+    const base = twoSizes();
+    return {
+      ...withRelations(base, ['padding-block']),
+      buttons: [
+        button('md', 'primary', 'label', { height: 56, paddingBlock: 0, paddingInline: 16 }),
+        button('sm', 'primary', 'small', { height: 48, paddingBlock: 0, paddingInline: 14 }),
+      ],
+    };
+  }
+
+  test('세로 여백이 모두 0 이라 k_py 가 0 이어도 맞으면, 충돌 없이 경고를 낸다', async () => {
+    const contract = await contractOf(fixedHeight());
+    assert.deepEqual(contract.conflicts, []);
+    assert.equal(contract.warnings.length, 1, JSON.stringify(contract.warnings));
+    assert.equal(contract.warnings[0].relation, 'padding-block');
+    assert.deepEqual(contract.warnings[0].subjects, ['md/primary', 'sm/primary']);
+    assert.match(contract.warnings[0].message, /k_py/);
+    assert.match(contract.warnings[0].message, /0/);
+  });
+
+  test('세로 여백이 글자 크기를 따르면 경고하지 않는다', async () => {
+    const contract = await contractOf(twoSizes());
+    assert.deepEqual(contract.warnings, []);
+  });
+});
+
 describe('이유의 관계식을 검사 규칙으로(BASE-02, CHECK-01)', () => {
   test('승인한 이유만 계약의 규칙이 된다', async () => {
     const baseline = sample();
