@@ -264,10 +264,39 @@ describe('시안 재기의 한계 고침(BASE-01)', { skip: fixtureSkip }, () =>
     // A record of another design whose name looks like a state record, and a file a person made.
     writeFileSync(join(captureDir, 'states.other.json'), JSON.stringify({ url: `${server.url}/states.other.html`, state: null }));
     writeFileSync(join(captureDir, 'states.notes.json'), JSON.stringify({ note: '사람이 쓴 파일' }));
+    // A file a person made with the same url and state fields as a record capture writes (D-041).
+    writeFileSync(join(captureDir, 'states.dialog.json'), JSON.stringify({ url, state: 'dialog' }));
     writeFileSync(join(root, 'ui-harness/config.json'), JSON.stringify({ design: { url, states: [] } }));
     const result = await runCapture(root, url);
-    assert.deepEqual(readdirSync(captureDir).sort(), ['states.json', 'states.notes.json', 'states.other.json']);
+    assert.deepEqual(readdirSync(captureDir).sort(), ['states.dialog.json', 'states.json', 'states.notes.json', 'states.other.json']);
     assert.match(result.stdout, /states\.menu-open\.json/);
+  });
+
+  test('capture 명령은 기본 기록에 옆에 둔 상태 기록의 목록을 적고, 설정 없이 재도 그 목록을 이어 간다(D-041)', async () => {
+    const url = `${server.url}/states.html`;
+    const root = project(url, [menuOpen]);
+    const captureDir = join(root, 'ui-harness/capture');
+    const stateRecordsOf = () => (JSON.parse(readFileSync(join(captureDir, 'states.json'), 'utf8')) as { stateRecords: string[] }).stateRecords;
+    await runCapture(root, url);
+    assert.deepEqual(stateRecordsOf(), ['menu-open']);
+    rmSync(join(root, 'ui-harness/config.json'));
+    await runCapture(root, url);
+    assert.deepEqual(stateRecordsOf(), ['menu-open']);
+    writeFileSync(join(root, 'ui-harness/config.json'), JSON.stringify({ design: { url, states: [] } }));
+    await runCapture(root, url);
+    assert.deepEqual(stateRecordsOf(), []);
+    assert.equal(existsSync(join(captureDir, 'states.menu-open.json')), false);
+  });
+
+  test('capture 명령은 지난 실행이 죽으며 남긴 임시 파일을 지우고 알린다', async () => {
+    const url = `${server.url}/states.html`;
+    const root = project(url, [menuOpen]);
+    const captureDir = join(root, 'ui-harness/capture');
+    mkdirSync(captureDir, { recursive: true });
+    writeFileSync(join(captureDir, 'states.menu-open.json.tmp-999999999'), '죽은 실행이 남긴 파일');
+    const result = await runCapture(root, url);
+    assert.deepEqual(readdirSync(captureDir).sort(), ['states.json', 'states.menu-open.json']);
+    assert.match(result.stdout, /임시 파일.*states\.menu-open\.json\.tmp-999999999/);
   });
 
   test('capture 명령은 설정의 시안 주소면 기본 상태와 설정의 상태마다 따로 기록한다', async () => {
