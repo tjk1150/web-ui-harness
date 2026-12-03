@@ -80,6 +80,8 @@ describe('시안 재기의 한계 고침(BASE-01)', { skip: fixtureSkip }, () =>
     // Read only by the explanation, outside the screen.
     assert.equal(role('--fs-doc'), null);
     assert.equal(role('--color-ink'), null);
+    // Read by the font shorthand, but a font name, not a size (D-037).
+    assert.equal(role('--font-family-base'), null);
   });
 
   test('상태의 동작을 한 뒤 숨겨진 화면을 재고, 기록에 상태 이름을 적는다', async () => {
@@ -183,6 +185,31 @@ describe('시안 재기의 한계 고침(BASE-01)', { skip: fixtureSkip }, () =>
   });
 
   // The static server runs in this process, so the command must run without blocking it.
+  test('capture 명령은 상태 하나라도 실패하면 아무 기록도 쓰지 않는다', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'uih-states-'));
+    mkdirSync(join(root, 'ui-harness'));
+    const url = `${server.url}/states.html`;
+    const states = [{ name: 'menu-open', actions: [{ click: '#menu-button' }] }, { name: 'broken', actions: [{ click: '#nope' }] }];
+    writeFileSync(join(root, 'ui-harness/config.json'), JSON.stringify({ design: { url, states } }));
+    await assert.rejects(
+      promisify(execFile)(process.execPath, [entry, 'capture', url, '--browser', 'playwright'], { cwd: root, encoding: 'utf8' }),
+      (error: { code?: number; stderr?: string }) => error.code === 1 && /broken/.test(error.stderr ?? ''),
+    );
+    assert.equal(existsSync(join(root, 'ui-harness/capture')), false);
+  });
+
+  test('capture 명령은 설정과 다른 시안 주소면 설정의 상태를 재지 않았다고 알린다', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'uih-states-'));
+    mkdirSync(join(root, 'ui-harness'));
+    const config = { design: { url: `${server.url}/other.html`, states: [{ name: 'menu-open', actions: [{ click: '#menu-button' }] }] } };
+    writeFileSync(join(root, 'ui-harness/config.json'), JSON.stringify(config));
+    const url = `${server.url}/states.html`;
+    const result = await promisify(execFile)(process.execPath, [entry, 'capture', url, '--browser', 'playwright'], { cwd: root, encoding: 'utf8' });
+    assert.match(result.stdout, /상태 1개/);
+    assert.match(result.stdout, /other\.html/);
+    assert.equal(existsSync(join(root, 'ui-harness/capture/states.menu-open.json')), false);
+  });
+
   test('capture 명령은 설정의 시안 주소면 기본 상태와 설정의 상태마다 따로 기록한다', async () => {
     const root = mkdtempSync(join(tmpdir(), 'uih-states-'));
     mkdirSync(join(root, 'ui-harness'));

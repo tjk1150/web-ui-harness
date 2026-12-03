@@ -165,3 +165,19 @@ describe('validate 명령(BASE-02)', () => {
     assert.match(bad.stderr, /BASE-02/);
   });
 });
+
+describe('상태 기록을 가리키는 근거의 꼴(BASE-01)', () => {
+  test('capture@<상태>:<선택자> 꼴은 받는다', () => {
+    const value = sample();
+    value.roles[0].evidence = ['capture@menu-open:#menu > li:nth-of-type(1)', 'capture@대화상자:#dialog p'];
+    assert.deepEqual(fieldsOf(value), []);
+  });
+
+  for (const bad of ['capture@:#x', 'capture@a/b:#x', 'capture@menu-open', 'capture@menu-open:']) {
+    test(`${bad} 는 상태 이름이나 선택자가 빠지거나 틀린 근거라 오류다`, () => {
+      const value = sample();
+      value.roles[0].evidence = [bad];
+      assert.deepEqual(fieldsOf(value).map((problem) => problem.field), ['roles[0].evidence[0]']);
+    });
+  }
+});

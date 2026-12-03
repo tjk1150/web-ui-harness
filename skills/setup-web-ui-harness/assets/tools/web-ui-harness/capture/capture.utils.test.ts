@@ -2,7 +2,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import type { MeasuredElement, RegionCandidate, TokenRecord } from './capture.types.ts';
-import { groupTextStyles, mixedRegionWarnings, scaledWarnings, tokenValueWarnings } from './capture.utils.ts';
+import { groupTextStyles, mixedRegionWarnings, scaledWarnings, tokenValueWarnings, withRolesFromUse } from './capture.utils.ts';
 
 function element(selector: string, fields: Partial<MeasuredElement> = {}): MeasuredElement {
   return {
@@ -118,5 +118,26 @@ describe('섞인 영역 경고(BASE-01)', () => {
   test('안쪽 후보를 고르면 경고하지 않는다', () => {
     const regions = [region('#page'), region('#page > div:nth-of-type(1)', '#page')];
     assert.deepEqual(mixedRegionWarnings(regions, '#page > div:nth-of-type(1)'), []);
+  });
+});
+
+describe('쓰임에서 낸 역할 후보(BASE-01, D-037)', () => {
+  test('font 선언이 읽어도 값이 길이로 풀리는 토큰만 후보가 된다', () => {
+    const fontUser = element('#body', { tokenRefs: { font: ['--fs-body', '--font-family-base', '--weight-regular', '--lh-body'] } });
+    const sizeUser = element('#hero', { tokenRefs: { 'font-size': ['--fs-hero'] } });
+    const roles = withRolesFromUse(
+      [token('--fs-body', '15px'), token('--font-family-base', 'sans-serif'), token('--weight-regular', '400'), token('--lh-body', '1.5'), token('--fs-hero', 'clamp(24px, 4vw, 40px)')],
+      [fontUser, sizeUser],
+    );
+    assert.deepEqual(
+      Object.fromEntries(roles.map((item) => [item.name, item.roleCandidate])),
+      { '--fs-body': 'body', '--font-family-base': null, '--weight-regular': null, '--lh-body': null, '--fs-hero': 'hero' },
+    );
+  });
+
+  test('루트 값이 없는 토큰은 요소에서의 값으로 길이인지 본다', () => {
+    const user = element('#a', { tokenRefs: { 'font-size': ['--fs-card'] }, tokenValues: { '--fs-card': '13px' } });
+    const [role] = withRolesFromUse([token('--fs-card', '')], [user]);
+    assert.equal(role.roleCandidate, 'card');
   });
 });
