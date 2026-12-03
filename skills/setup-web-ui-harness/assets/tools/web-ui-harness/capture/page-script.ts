@@ -1,4 +1,4 @@
-import type { PageInput, PageInspection } from './capture.types.ts';
+import type { ButtonSignal, PageInput, PageInspection, RegionCandidate, Size, TokenDeclaration } from './capture.types.ts';
 
 // Runs inside the design page through a browser adapter, so it reads nothing from this module: helpers are defined
 // inside, and lists come in `input.options`. Both adapters run this same function (D-026).
@@ -7,9 +7,11 @@ export function inspectPage(input: PageInput): PageInspection {
   const warnings: string[] = [];
   const ignored = new Set(options.ignoredTags);
   const imageTags = new Set(options.imageTags);
+  const buttonClass = new RegExp(options.buttonClassPattern, 'i');
 
   const tagOf = (element: Element) => element.tagName.toLowerCase();
   const childElements = (element: Element) => [...element.children].filter((child) => !ignored.has(tagOf(child)));
+  const round = (value: number) => Math.round(value * 100) / 100;
 
   function cssPath(element: Element): string {
     if (element.id && document.querySelectorAll(`#${CSS.escape(element.id)}`).length === 1) return `#${CSS.escape(element.id)}`;
@@ -33,6 +35,13 @@ export function inspectPage(input: PageInput): PageInspection {
   }
 
   const varNames = (value: string) => [...value.matchAll(/var\(\s*(--[\w-]+)/g)].map((match) => match[1]);
+  const matchesSafely = (element: Element, selector: string) => {
+    try {
+      return element.matches(selector);
+    } catch {
+      return false;
+    }
+  };
 
   const styleRules: CSSStyleRule[] = [];
   function collectRules(rules: CSSRuleList) {
@@ -49,28 +58,35 @@ export function inspectPage(input: PageInput): PageInspection {
     }
   }
 
-  // Custom property declarations, in document order. A later declaration of the same name wins for the chain.
-  const tokenDecls = new Map<string, { declared: string; selector: string }>();
+  // Every custom property declaration, in document order. The one that applies to the root element is the recorded
+  // value, so `declared`, `selector` and `resolved` describe the same declaration (BASE-01).
+  const tokenDecls = new Map<string, TokenDeclaration[]>();
   for (const rule of styleRules) {
     for (const [property, value] of declarations(rule.style)) {
-      if (property.startsWith('--')) tokenDecls.set(property, { declared: value, selector: rule.selectorText });
+      if (property.startsWith('--')) tokenDecls.set(property, [...(tokenDecls.get(property) ?? []), { selector: rule.selectorText, value }]);
     }
   }
+  const primaryOf = (name: string) => {
+    const all = tokenDecls.get(name) ?? [];
+    return all.filter((declaration) => matchesSafely(document.documentElement, declaration.selector)).pop() ?? all[0];
+  };
   const rolePattern = new RegExp(options.rolePattern);
   const rootStyle = getComputedStyle(document.documentElement);
   const tokens = [...tokenDecls.entries()]
-    .map(([name, { declared, selector }]) => {
+    .map(([name, all]) => {
+      const primary = primaryOf(name);
       const chain = [name];
-      let next = varNames(declared)[0];
+      let next = varNames(primary.value)[0];
       while (next && !chain.includes(next)) {
         chain.push(next);
-        next = varNames(tokenDecls.get(next)?.declared ?? '')[0];
+        next = varNames(primaryOf(next)?.value ?? '')[0];
       }
       return {
         name,
-        declared,
+        declared: primary.value,
         resolved: rootStyle.getPropertyValue(name).trim(),
-        selector,
+        selector: primary.selector,
+        declarations: all,
         chain,
         roleCandidate: name.match(rolePattern)?.[1] ?? null,
       };
@@ -86,15 +102,7 @@ export function inspectPage(input: PageInput): PageInspection {
         if (names.length > 0) refs[property] = names;
       }
     };
-    for (const rule of styleRules) {
-      let matches = false;
-      try {
-        matches = element.matches(rule.selectorText);
-      } catch {
-        matches = false;
-      }
-      if (matches) add(rule.style);
-    }
+    for (const rule of styleRules) if (matchesSafely(element, rule.selectorText)) add(rule.style);
     if (element instanceof HTMLElement || element instanceof SVGElement) add(element.style);
     return refs;
   }
@@ -107,24 +115,68 @@ export function inspectPage(input: PageInput): PageInspection {
     return Math.round(box.width * box.height);
   };
 
+  // A button candidate is only a proposal; the signals say why, and a person picks the buttons (BASE-01).
+  function buttonSignals(element: Element): ButtonSignal[] {
+    const signals: ButtonSignal[] = [];
+    const tag = tagOf(element);
+    if (tag === 'button' || (tag === 'input' && ['button', 'submit', 'reset'].includes((element as HTMLInputElement).type))) signals.push('tag');
+    if (element.getAttribute('role') === 'button') signals.push('role');
+    if ([...element.classList].some((name) => buttonClass.test(name))) signals.push('class');
+    // The cursor is inherited, so only the element where the pointer starts counts. Links show it too and are left out.
+    const parent = element.parentElement;
+    const pointerStarts = getComputedStyle(element).cursor === 'pointer' && (!parent || getComputedStyle(parent).cursor !== 'pointer');
+    if (pointerStarts && !element.matches('a[href]')) signals.push('pointer');
+    return signals;
+  }
+  const isControl = (element: Element) => element.matches(options.controlSelector) || buttonSignals(element).length > 0;
+
+  // The size in the same CSS px as the computed style: transform and zoom change the painted box only (BASE-01).
+  function layoutSize(element: Element, painted: DOMRect): Size {
+    if (!(element instanceof HTMLElement)) return { width: round(painted.width), height: round(painted.height) };
+    const computed = getComputedStyle(element);
+    if (!computed.width.endsWith('px') || !computed.height.endsWith('px')) return { width: element.offsetWidth, height: element.offsetHeight };
+    const sum = (properties: string[]) => properties.reduce((total, property) => total + parseFloat(computed.getPropertyValue(property) || '0'), 0);
+    const extra = computed.boxSizing === 'border-box'
+      ? { width: 0, height: 0 }
+      : {
+          width: sum(['padding-left', 'padding-right', 'border-left-width', 'border-right-width']),
+          height: sum(['padding-top', 'padding-bottom', 'border-top-width', 'border-bottom-width']),
+        };
+    return { width: round(parseFloat(computed.width) + extra.width), height: round(parseFloat(computed.height) + extra.height) };
+  }
+
+  function evidenceOf(region: Element): RegionCandidate['evidence'] {
+    const all = [region, ...region.querySelectorAll('*')];
+    return {
+      proseChars: all
+        .filter((element) => options.proseTags.includes(tagOf(element)))
+        .reduce((sum, element) => sum + (element.textContent ?? '').replace(/\s+/g, '').length, 0),
+      imageArea: all.filter((element) => isPicture(element) || hasBackgroundPicture(element)).reduce((sum, element) => sum + areaOf(element), 0),
+      tokenUses: all.filter((element) => Object.keys(tokenRefsOf(element)).length > 0).length,
+      controls: all.filter(isControl).length,
+      area: areaOf(region),
+    };
+  }
+
+  // A block whose children split into prose-only ones and screen-like ones (tokens, controls or pictures) mixes the
+  // explanation with the screen. Its children become candidates too, so the screen can be picked apart (BASE-01).
+  function candidatesOf(region: Element, inside?: string): Omit<RegionCandidate, 'chosen'>[] {
+    const selector = cssPath(region);
+    const own = { selector, ...(inside === undefined ? {} : { inside }), evidence: evidenceOf(region) };
+    let inner = region;
+    while (childElements(inner).length === 1) inner = childElements(inner)[0];
+    const kids = childElements(inner).map((kid) => ({ kid, evidence: evidenceOf(kid) }));
+    const screenLike = kids.filter(({ evidence }) => evidence.tokenUses > 0 || evidence.controls > 0 || evidence.imageArea > 0);
+    const proseOnly = kids.filter((item) => item.evidence.proseChars > 0 && !screenLike.includes(item));
+    if (screenLike.length === 0 || proseOnly.length === 0) return [own];
+    const parts = kids.filter((item) => screenLike.includes(item) || proseOnly.includes(item));
+    return [own, ...parts.flatMap(({ kid }) => candidatesOf(kid, selector))];
+  }
+
   // Region candidates: the children of the first element below body that has more than one child (BASE-01).
   let container: Element = document.body;
   while (childElements(container).length === 1) container = childElements(container)[0];
-  const regions = childElements(container).map((region) => {
-    const all = [region, ...region.querySelectorAll('*')];
-    return {
-      selector: cssPath(region),
-      evidence: {
-        proseChars: all
-          .filter((element) => options.proseTags.includes(tagOf(element)))
-          .reduce((sum, element) => sum + (element.textContent ?? '').replace(/\s+/g, '').length, 0),
-        imageArea: all.filter((element) => isPicture(element) || hasBackgroundPicture(element)).reduce((sum, element) => sum + areaOf(element), 0),
-        tokenUses: all.filter((element) => Object.keys(tokenRefsOf(element)).length > 0).length,
-        controls: region.querySelectorAll(options.controlSelector).length + (region.matches(options.controlSelector) ? 1 : 0),
-        area: areaOf(region),
-      },
-    };
-  });
+  const regions = childElements(container).flatMap((region) => candidatesOf(region));
 
   let measurement: PageInspection['measurement'] = null;
   if (screenSelector !== null) {
@@ -139,20 +191,29 @@ export function inspectPage(input: PageInput): PageInspection {
         measurement!.unmeasurable.push({ selector: cssPath(element), tag: tagOf(element), reason: isPicture(element) ? '그림' : '배경 그림' });
         return;
       }
-      const box = element.getBoundingClientRect();
-      if (box.width > 0 && box.height > 0) {
+      const painted = element.getBoundingClientRect();
+      if (painted.width > 0 && painted.height > 0) {
+        const box = layoutSize(element, painted);
+        const scaled =
+          Math.abs(painted.width - box.width) > options.sizeTolerancePx || Math.abs(painted.height - box.height) > options.sizeTolerancePx;
+        const tokenRefs = tokenRefsOf(element);
+        const usedTokens = [...new Set(Object.values(tokenRefs).flat())];
         measurement!.elements.push({
           selector: cssPath(element),
           tag: tagOf(element),
+          classes: [...element.classList],
           text: [...element.childNodes]
             .filter((node) => node.nodeType === Node.TEXT_NODE)
             .map((node) => node.textContent ?? '')
             .join(' ')
             .replace(/\s+/g, ' ')
             .trim(),
-          box: { width: Math.round(box.width * 100) / 100, height: Math.round(box.height * 100) / 100 },
+          box,
+          ...(scaled ? { rendered: { width: round(painted.width), height: round(painted.height) } } : {}),
           style: Object.fromEntries(options.styleProperties.map((property) => [camel(property), computed.getPropertyValue(property)])),
-          tokenRefs: tokenRefsOf(element),
+          tokenRefs,
+          tokenValues: Object.fromEntries(usedTokens.map((name) => [name, computed.getPropertyValue(name).trim()])),
+          buttonSignals: buttonSignals(element),
         });
       }
       for (const child of [...element.children]) visit(child);

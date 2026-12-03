@@ -31,7 +31,9 @@ node tools/web-ui-harness/cli/index.mjs <명령> [인자]
 3. 출력의 마지막 줄들을 읽는다.
    - `status` 가 `unmeasurable` 이면 화면이 그림뿐이다. 값을 짐작하지 않는다(BASE-01). 같은 서버의 실제 HTML 시안을 사람에게 묻고 2번부터 다시 한다.
    - 화면 영역의 후보와 근거(글자 밀도, 그림 면적, 토큰 사용, 조작 요소 수)가 맞는지 `regions` 로 확인한다. 선택자가 틀린 듯하면 `--screen` 으로 다시 잰다.
-4. 잰 기록(`ui-harness/capture/*.json`)의 `elements`, `tokens` 를 읽고 `ui-harness/baseline.proposed.json` 을 쓴다. 칸의 뜻은 아래 "제안 파일"에 있다.
+   - `inside` 칸이 있는 후보는 설명 글과 화면이 섞인 블록의 안쪽 블록이다. "섞여 있습니다" 경고가 나오면 경고가 알려 준 안쪽 후보 가운데 화면을 골라 `--screen` 으로 다시 잰다.
+   - `경고:` 줄을 모두 읽는다. 배율 경고는 4번의 `box` 와 `rendered` 를, 토큰 경고는 4번의 `tokenValues` 를 보라는 뜻이다.
+4. 잰 기록(`ui-harness/capture/*.json`)의 `elements`, `tokens`, `textStyles` 를 읽고 `ui-harness/baseline.proposed.json` 을 쓴다. 칸의 뜻은 아래 "잰 기록 읽기"와 "제안 파일"에 있다.
 5. 검사한다.
 
    ```bash
@@ -41,6 +43,18 @@ node tools/web-ui-harness/cli/index.mjs <명령> [인자]
    - 파일 이름을 주면 그 파일을 본다. 주지 않으면 `ui-harness/baseline.proposed.json` 을 본다.
    - 실패하면 보고된 문제(파일, 칸, 정책 번호, 메시지)를 모두 고치고 다시 돌린다. 통과할 때까지 5번을 되풀이한다.
 6. 사람에게 알린다: 제안을 썼고 `validate` 를 통과했다, 판정 없는 이유와 AI 추정 이유가 몇 개인지, 승인은 `approve-baseline` 스킬의 안내대로 사람이 한다.
+
+## 잰 기록 읽기
+
+| 칸 | 담는 것 | 쓰는 법 |
+| --- | --- | --- |
+| `elements[].box` | 배율 전 크기. 글자 크기, 여백, 반경과 같은 기준이다 | 버튼 높이는 이 값을 옮긴다 |
+| `elements[].rendered` | transform 이나 zoom 으로 그려진 크기. 다를 때만 있다 | 기준 값으로 옮기지 않는다 |
+| `elements[].classes` | 요소의 클래스 이름 | 버튼과 역할 후보를 사람에게 보일 때 이름으로 쓴다 |
+| `elements[].buttonSignals` | 버튼일 수 있는 까닭: `tag`(button 요소), `role`, `class`(btn, button 꼴 이름), `pointer`(손가락 커서가 시작하는 요소) | 비어 있지 않은 요소가 버튼 후보다. span 으로 만든 제품 버튼도 여기서 찾는다 |
+| `elements[].tokenValues` | 요소가 읽는 토큰의 그 요소에서의 값 | `tokens[].resolved` 와 다르면 요소 값이 화면에 보이는 값이다 |
+| `tokens[].declarations` | 토큰의 모든 선언(선택자와 값) | 범위마다 덮는 값이 있는지 본다 |
+| `textStyles` | 글자 크기, 줄 높이, 굵기 조합마다 횟수, 위치, 쓴 토큰 | 글자 역할을 제안하기 전에 조합 수와 쓰임을 본다 |
 
 ## 제안 파일
 

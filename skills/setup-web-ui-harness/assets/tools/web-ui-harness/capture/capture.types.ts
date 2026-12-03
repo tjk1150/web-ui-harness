@@ -4,6 +4,8 @@ import type { BrowserName } from '../browser/browser.types.ts';
 export interface RegionCandidate {
   selector: string;
   chosen: 'screen' | 'doc';
+  // Set on a child of a block that mixes prose-only children with screen-like ones: the block's selector.
+  inside?: string;
   evidence: {
     // Characters of prose text (paragraphs, list items, code, tables).
     proseChars: number;
@@ -17,16 +19,31 @@ export interface RegionCandidate {
   };
 }
 
+// Why an element may be a button: its tag, role="button", a button-like class name, or the pointer cursor starting there.
+export type ButtonSignal = 'tag' | 'role' | 'class' | 'pointer';
+
+export interface Size {
+  width: number;
+  height: number;
+}
+
 export interface MeasuredElement {
   selector: string;
   tag: string;
+  classes: string[];
   // The element's own text, without its children's.
   text: string;
-  box: { width: number; height: number };
+  // Layout size in CSS px before transform and zoom, the same basis as the computed style values.
+  box: Size;
+  // Painted size, present only when transform or zoom makes it differ from `box`.
+  rendered?: Size;
   // Computed values as the browser reports them.
   style: Record<string, string>;
   // CSS property -> custom properties its matched declarations read.
   tokenRefs: Record<string, string[]>;
+  // Custom property -> its value on this element, for every property in `tokenRefs`.
+  tokenValues: Record<string, string>;
+  buttonSignals: ButtonSignal[];
 }
 
 export interface UnmeasurableItem {
@@ -35,11 +52,20 @@ export interface UnmeasurableItem {
   reason: '그림' | '배경 그림';
 }
 
+export interface TokenDeclaration {
+  selector: string;
+  value: string;
+}
+
 export interface TokenRecord {
   name: string;
+  // The declaration that applies to the root element, or the first one when none does.
   declared: string;
+  // The value on the root element.
   resolved: string;
   selector: string;
+  // Every declaration of the token, in document order.
+  declarations: TokenDeclaration[];
   // The token, then each token its value reads, until a raw value.
   chain: string[];
   roleCandidate: string | null;
@@ -54,8 +80,20 @@ export interface CaptureResult {
   elements: MeasuredElement[];
   unmeasurable: UnmeasurableItem[];
   tokens: TokenRecord[];
+  textStyles: TextStyleGroup[];
   warnings: string[];
   meta: { browser: BrowserName; capturedAt: string };
+}
+
+// Measured texts that share font size, line height and weight, with where they appear.
+export interface TextStyleGroup {
+  fontSize: string;
+  lineHeight: string;
+  fontWeight: string;
+  count: number;
+  selectors: string[];
+  // Custom properties the texts read for font size, line height, weight or the font shorthand.
+  tokens: string[];
 }
 
 // What the page scripts receive. The scripts run in the page, so every list they need travels here.
@@ -64,8 +102,12 @@ export interface PageScriptOptions {
   imageTags: string[];
   proseTags: string[];
   controlSelector: string;
+  // A class name that marks a button candidate, as in btn, btn-primary, c-button--md (not c-button__label).
+  buttonClassPattern: string;
   styleProperties: string[];
   rolePattern: string;
+  // Layout and painted sizes closer than this are the same size.
+  sizeTolerancePx: number;
 }
 
 export interface PageRegions {

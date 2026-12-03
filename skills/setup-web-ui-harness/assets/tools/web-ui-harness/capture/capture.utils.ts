@@ -1,4 +1,5 @@
-import type { RegionCandidate } from './capture.types.ts';
+import { TEXT_STYLE_TOKEN_PROPERTIES } from './capture.constants.ts';
+import type { MeasuredElement, RegionCandidate, TextStyleGroup, TokenRecord } from './capture.types.ts';
 
 type Ranked = Pick<RegionCandidate, 'selector' | 'evidence'>;
 
@@ -17,4 +18,67 @@ export function rankRegions<Region extends Ranked>(regions: readonly Region[]): 
 export function captureFileName(url: string): string {
   const last = new URL(url).pathname.split('/').filter(Boolean).pop() ?? 'design';
   return `${last.replace(/\.[^.]+$/, '') || 'design'}.json`;
+}
+
+// Texts grouped by font size, line height and weight, largest font first, so the AI and the person can see how many
+// text styles a design uses and where, before proposing roles (BASE-01, BASE-02). Only elements with their own text count.
+export function groupTextStyles(elements: readonly MeasuredElement[]): TextStyleGroup[] {
+  const groups = new Map<string, TextStyleGroup>();
+  for (const element of elements) {
+    if (element.text === '') continue;
+    const { fontSize = '', lineHeight = '', fontWeight = '' } = element.style;
+    const key = `${fontSize}|${lineHeight}|${fontWeight}`;
+    const group = groups.get(key) ?? { fontSize, lineHeight, fontWeight, count: 0, selectors: [], tokens: [] };
+    const tokens = TEXT_STYLE_TOKEN_PROPERTIES.flatMap((property) => element.tokenRefs[property] ?? []);
+    groups.set(key, {
+      ...group,
+      count: group.count + 1,
+      selectors: [...group.selectors, element.selector],
+      tokens: [...new Set([...group.tokens, ...tokens])],
+    });
+  }
+  return [...groups.values()].sort((left, right) => parseFloat(right.fontSize) - parseFloat(left.fontSize) || right.count - left.count);
+}
+
+// One warning per token and value when elements use a value other than the recorded one, for example when a scope such
+// as a dark theme overrides the token. The recorded value alone would then not be what the screen shows (BASE-01).
+// A token with no value on the root (declared only inside a component's scope) has no recorded value to differ from:
+// it is warned about only when elements use two or more different values of it.
+export function tokenValueWarnings(elements: readonly MeasuredElement[], tokens: readonly TokenRecord[]): string[] {
+  const byName = new Map(tokens.map((token) => [token.name, token]));
+  const users = new Map<string, { token: TokenRecord; value: string; selectors: string[] }>();
+  for (const element of elements) {
+    for (const [name, value] of Object.entries(element.tokenValues)) {
+      const token = byName.get(name);
+      if (!token || value === token.resolved) continue;
+      const key = `${name}|${value}`;
+      const entry = users.get(key) ?? { token, value, selectors: [] };
+      users.set(key, { ...entry, selectors: [...entry.selectors, element.selector] });
+    }
+  }
+  const valuesOf = (name: string) => [...users.values()].filter((entry) => entry.token.name === name).length;
+  const differing = [...users.values()].filter(({ token }) => token.resolved !== '' || valuesOf(token.name) > 1);
+  return differing.map(({ token, value, selectors }) => {
+    const declared = token.declarations.map((declaration) => `${declaration.selector} { ${token.name}: ${declaration.value} }`).join(', ');
+    return `토큰 ${token.name} 을 요소 ${selectors.length}개가 기록 값 ${token.resolved || '(없음)'}(${token.selector}) 과 다른 값 ${value} 로 씁니다. 첫 요소: ${selectors[0]}. 선언: ${declared}`;
+  });
+}
+
+// Transform and zoom change only the painted size; `box` keeps the size before them, like the style values (BASE-01).
+export function scaledWarnings(elements: readonly MeasuredElement[]): string[] {
+  const scaled = elements.filter((element) => element.rendered !== undefined);
+  if (scaled.length === 0) return [];
+  const first = scaled[0];
+  return [
+    `transform 이나 zoom 배율로 그려진 크기가 다른 요소가 ${scaled.length}개 있습니다. box 는 배율 전 크기이고 rendered 가 그려진 크기입니다. 첫 요소: ${first.selector} (box ${first.box.width}x${first.box.height}, rendered ${first.rendered!.width}x${first.rendered!.height})`,
+  ];
+}
+
+// The chosen screen holds candidates of its own when it mixes prose-only children with screen-like ones (BASE-01).
+export function mixedRegionWarnings(regions: readonly Pick<RegionCandidate, 'selector' | 'inside'>[], screenSelector: string): string[] {
+  const inner = regions.filter((region) => region.inside === screenSelector).map((region) => region.selector);
+  if (inner.length === 0) return [];
+  return [
+    `화면 영역 ${screenSelector} 안에 설명 글만 있는 자식과 화면으로 보이는 자식이 섞여 있습니다. 화면만 재려면 --screen 으로 안쪽 후보를 주세요: ${inner.join(', ')}`,
+  ];
 }

@@ -1,7 +1,7 @@
 import type { BrowserPort } from '../browser/browser.types.ts';
 import { PAGE_SCRIPT_OPTIONS } from './capture.constants.ts';
 import type { CaptureOptions, CaptureResult, PageInspection } from './capture.types.ts';
-import { rankRegions } from './capture.utils.ts';
+import { groupTextStyles, mixedRegionWarnings, rankRegions, scaledWarnings, tokenValueWarnings } from './capture.utils.ts';
 import { inspectPage } from './page-script.ts';
 
 // The fixed capture flow (architecture 5.1): open the design, list region candidates and tokens, pick the screen,
@@ -23,7 +23,13 @@ export async function captureDesign(browser: BrowserPort, url: string, options: 
     elements,
     unmeasurable,
     tokens: overview.tokens,
-    warnings: overview.warnings,
+    textStyles: groupTextStyles(elements),
+    warnings: [
+      ...overview.warnings,
+      ...mixedRegionWarnings(ranked, screenSelector),
+      ...scaledWarnings(elements),
+      ...tokenValueWarnings(elements, overview.tokens),
+    ],
     meta: { browser: browser.name, capturedAt: new Date().toISOString() },
   };
 }
